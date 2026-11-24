@@ -10,7 +10,7 @@ namespace VoxelRacer
         public string description;
         public GameObject wheelPrefab;
         public GameObject compatibleCarPrefab;
-        [Min(0)] public int purchasePrice = 250;
+        [Min(0)] public int purchasePrice = 2500;
         [Tooltip("Higher levels can replace a lower-level wheel set.")]
         [Min(1)] public int upgradeLevel = 1;
         [Min(0)] public float accelerationBonusPercent = 20;

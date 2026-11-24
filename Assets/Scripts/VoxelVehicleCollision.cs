@@ -34,8 +34,10 @@ namespace VoxelRacer
         {
             private VoxelCarController player;
             private float clearance, width;
+            private bool separated;
             public bool Active { get; private set; }
             public float BounceSpeed { get; private set; }
+            public bool ReadyForAnotherImpact => !Active || separated;
 
             public void Begin(VoxelCarController source, Transform vehicle, Vector2 collisionSize, float impactSpeed)
             {
@@ -46,6 +48,7 @@ namespace VoxelRacer
                     Mathf.Max(Mathf.Abs(vehicleBounds.min.z), Mathf.Abs(vehicleBounds.max.z)) + .35f);
                 width = Mathf.Max(collisionSize.x, playerBounds.extents.x + vehicleBounds.extents.x);
                 BounceSpeed = Mathf.Max(source.CurrentSpeed, impactSpeed) + 8f;
+                separated = false;
                 Active = true;
             }
 
@@ -54,11 +57,30 @@ namespace VoxelRacer
                 if (!Active || player == null || player.IsDestroyed) { Active = false; return false; }
                 Vector2 position = player.CollisionTrackPosition;
                 float gap = distance - position.y;
-                if (Mathf.Abs(lane - position.x) >= width || gap > clearance + 3f)
-                { Active = false; return false; }
+                if (Mathf.Abs(lane - position.x) >= width)
+                { Active = false; separated = false; return false; }
+                // A short recovery burst can create a genuine new approach without
+                // reaching the old 3m guard-release distance.
+                if (gap > clearance + .25f) separated = true;
+                if (gap > clearance + 3f) { Active = false; return false; }
                 float correction = Mathf.Max(0f, clearance - gap);
                 distance += correction;
                 return correction > 0f;
+            }
+
+            public bool TryRecontact(Vector2 previous, Vector2 current, out Vector2 contact)
+            {
+                contact = current;
+                if (!separated || player == null || player.IsDestroyed || current.y <= previous.y ||
+                    previous.y > -clearance + .001f) return false;
+                // Detect the fresh rear impact at the same intact-body boundary used
+                // by separation, before the guard holds it outside the tuning envelope.
+                if (!Sweep(previous, current, new Vector2(width, clearance), out contact) ||
+                    contact.y > -clearance + .001f) return false;
+                // Re-establish clearance even when this approach reaches the car
+                // before collision cooldown expires. Keep it armed until damage lands.
+                Active = true;
+                return true;
             }
 
             public void ResolveWreck(Transform wreck)

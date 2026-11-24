@@ -67,7 +67,7 @@ namespace VoxelRacer.Editor
                     tuning.description = "A compact steel guard for front rams.";
                     tuning.compatibleCarPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Cars/SpyCar2PlayerCar.prefab");
                     tuning.upgradeLevel = 1;
-                    tuning.purchasePrice = 150;
+                    tuning.purchasePrice = 1500;
                     tuning.impactDamageBonusPercent = 10f;
                     tuning.playerDamageReductionPercent = 10f;
                     tuning.mountPosition = new Vector3(0f, .37f, 2.73f);

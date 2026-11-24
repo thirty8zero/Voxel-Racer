@@ -75,8 +75,14 @@ namespace VoxelRacer.Editor
                 foreach (var source in track.obstacleCarTuning.CivilianVehiclePool)
                     RunCase(source, "CivilianWeapon", track.obstacleCarTuning, null, true);
                 RunCase(track.obstacleCarTuning.CivilianVehiclePool[0], "CivilianRam", track.obstacleCarTuning, null, true);
+                foreach (string name in new[] { "BlackInterceptorTuning", "BI_MineLayerTuning", "PsychoBugEnemyTuning", "RadarInterceptorTuning" })
+                foreach (string mode in new[] { "FinishWeaponSurvivor", "FinishWeaponKill", "FinishDestruction", "FinishRearRam", "FinishSideRam", "FinishRamSurvivor", "FinishMissileSurvivor", "FinishMissileKill", "FinishOtherSource" })
+                {
+                    if (name == "RadarInterceptorTuning" && mode == "FinishRamSurvivor") continue;
+                    RunCase(sources.Single(t => t.name == name), mode, track.obstacleCarTuning, null, false);
+                }
                 foreach (var pair in snapshots) Check(pair.Value == EditorJsonUtility.ToJson(pair.Key), "Authored tuning changed: " + pair.Key.name);
-                report.Insert(0, "PASS (Play Mode controlled simulation): " + report.Count + " authored-model cases. Destructible-only original counts; all ordinary enemy and Radar death paths; protected structures; body-first removal; capped physical debris; unchanged damage/rewards and duplicate guards; no live-damage floor or restored voxels; boss/civilian exclusions; authored tuning and gameplay state preserved.");
+                report.Insert(0, "PASS (Play Mode controlled simulation): " + report.Count + " authored-model cases. Destructible-only original counts; all ordinary enemy and Radar death paths; protected structures; body-first removal; capped physical debris; unchanged damage/rewards and duplicate guards; rear ram kills pitch end over end; left/right kills retain outward barrel rolls with 50% extra forward carry; fixed spin axes and consistent flight at 30/60/120 FPS and 250ms steps on 0/63/180-degree headings; weapon/civilian motion unchanged; no live-damage floor or restored voxels; authored tuning and gameplay state preserved.");
             }
             catch (Exception error) { report.Insert(0, "FAIL: " + error); Debug.LogException(error); }
             finally
@@ -173,6 +179,11 @@ namespace VoxelRacer.Editor
                             .SetValue(null, Resources.Load<VoxelWheelSpikeTuning>("Upgrades/StarWheelSpikeTuning"));
                     }
                     int expectedRamPoints = 0, hits = 0;
+                    if (mode.StartsWith("Finish"))
+                    {
+                        CheckFinishingEnemy();
+                        return;
+                    }
                     if (mode == "AlreadyStripped")
                     {
                         Property(enemy, "CurrentHealth", 10000f);
@@ -241,6 +252,16 @@ namespace VoxelRacer.Editor
                         Check((int)typeof(VoxelMissionProgress).GetField("enemyVoxelsTowardsReward", Private).GetValue(mission) == 0, label + ": cleanup awarded voxel rewards");
                         Check(scene.GetRootGameObjects().SelectMany(go => go.GetComponentsInChildren<VoxelDebris>()).Count() == 8, label + ": debris budget ignored");
                     }
+                    CheckRamWreckMotion((object)enemy ?? obstacle, player, direction,
+                        !civilian && (mode.EndsWith("Ram") || mode == "Mixed"), label);
+                    if (mode == "Basic" || mode == "HealthOnly")
+                    {
+                        Vector3 weaponVelocity = (Vector3)((object)enemy ?? obstacle).GetType().GetField("velocity", Private)
+                            .GetValue((object)enemy ?? obstacle);
+                        float normalLift = enemy != null ? tuning.explosionUpwardForce : traffic.launchUpwardForce;
+                        Check(Mathf.Abs(weaponVelocity.y - normalLift) < .001f,
+                            label + ": weapon kill lost its normal upward destruction force");
+                    }
                     int score = mission.Points, count = Count(), callbackCount = callbacks;
                     if (enemy != null)
                     {
@@ -259,6 +280,87 @@ namespace VoxelRacer.Editor
 
                     int Count() => destructible.Count(r => r.gameObject.activeInHierarchy && r.enabled);
                     float Health() => enemy != null ? enemy.CurrentHealth : obstacle.CurrentHealth;
+
+                    void CheckFinishingEnemy()
+                    {
+                        missionTuning.completionSlowMotionDuration = 0;
+                        missionTuning.enemyVoxelDamagePoints = 1;
+                        missionTuning.fuelDrumDestroyedPoints = 1;
+                        tuning.destructionScore = mode == "FinishDestruction" ? 5 : 0;
+                        tuning.playerRamDamage = 5;
+                        tuning.vehicleHealth = 1000;
+                        Component completing = (Component)enemy ?? obstacle;
+                        Property(completing, "CurrentHealth", 1000f);
+
+                        // Enemy 1 is player-damaged in the same lane before enemy 2 supplies the finishing hit.
+                        var earlierTuning = Object.Instantiate(Resources.Load<VoxelEnemyVehicleTuning>("EnemyVehicles/BlackInterceptorTuning"));
+                        assets.Add(earlierTuning); earlierTuning.vehicleHealth = 1000;
+                        var earlierRoot = new GameObject("Earlier damaged enemy"); earlierRoot.transform.SetParent(root.transform, false);
+                        var earlier = earlierRoot.AddComponent<VoxelEnemyCar>(); earlier.enabled = false;
+                        earlier.Configure(player, traffic, earlierTuning, null, 25, 0);
+                        Transform earlierVoxel = earlier.GetComponentsInChildren<MeshRenderer>().First(r =>
+                            r.GetComponentInParent<VoxelIndestructiblePart>() == null && r.GetComponentInParent<VoxelEnemyHealthBar>() == null).transform;
+                        earlier.TakeProjectileHit(earlierVoxel, 1f, earlierVoxel.position, Vector3.forward);
+                        Check(!mission.IsComplete && mission.CompletionEnemy == null, label + ": an earlier hit claimed completion");
+
+                        var hit = destructible.First().transform;
+                        if (mode == "FinishOtherSource")
+                        {
+                            if (enemy != null) enemy.TakeProjectileHit(hit, 1f, hit.position, Vector3.forward);
+                            else obstacle.TakeProjectileHit(hit, 1f, hit.position, Vector3.forward);
+                        }
+                        missionTuning.requiredPoints = mission.Points + 1;
+                        if (mode == "FinishDestruction") missionTuning.enemyVoxelDamagePoints = 0;
+                        if (mode == "FinishWeaponKill" || mode == "FinishDestruction" || mode == "FinishRearRam" ||
+                            mode == "FinishSideRam" || mode == "FinishMissileKill") Property(completing, "CurrentHealth", .5f);
+                        if (mode == "FinishOtherSource") VoxelMissionProgress.ReportFuelDrumDestroyed();
+                        else if (mode.Contains("Ram"))
+                            Call(completing, enemy != null ? "RamByPlayer" : "HitCar",
+                                (Vector3?)(mode == "FinishSideRam" ? Vector3.right : Vector3.forward));
+                        else if (mode.Contains("Missile"))
+                        {
+                            if (enemy != null) enemy.TakeMissileBlast(hit.position, .4f, 1f, Vector3.forward, pieces, true);
+                            else obstacle.TakeMissileBlast(hit.position, .4f, 1f, Vector3.forward, pieces, true);
+                        }
+                        else
+                        {
+                            if (enemy != null) enemy.TakeProjectileHit(hit, 1f, hit.position, Vector3.forward);
+                            else obstacle.TakeProjectileHit(hit, 1f, hit.position, Vector3.forward);
+                        }
+                        bool preserve = mode != "FinishOtherSource";
+                        Check(mission.IsComplete && mission.CompletionEnemy == (preserve ? completing : null),
+                            label + ": wrong threshold-crossing enemy");
+                        int completedPoints = mission.Points, completedCash = VoxelCurrencyState.Balance;
+                        VoxelMissionProgress.ReportEnemyVoxelDamage(1, earlier);
+                        VoxelMissionProgress.ReportEnemyRamDamage(100f, earlier);
+                        VoxelMissionProgress.ReportEnemyVehicleDestroyed(earlier.transform.position, earlierTuning, earlier);
+                        Check(mission.CompletionEnemy == (preserve ? completing : null), label + ": a later event replaced the finishing enemy");
+
+                        var finish = root.AddComponent<VoxelRunFinish>(); finish.enabled = false; finish.Configure(player, mission);
+                        Call(finish, "Update");
+                        Check(finish.HasFinished, label + ": real mission finish did not run");
+                        Check(!earlier.gameObject.activeSelf, label + ": earlier damaged enemy escaped normal lane cleanup");
+                        Check(vehicle.activeSelf == preserve, label + ": completing shell was cleared or unrelated shell was preserved");
+                        Check(!(bool)completing.GetType().GetProperty("IsDrivingTraffic").GetValue(completing),
+                            label + ": the surviving final-hit enemy did not become a shell");
+                        if (preserve)
+                        {
+                            Check(protectedPieces.All(r => r.gameObject.activeInHierarchy), label + ": completing frame lost its protected structure");
+                            float deadline = (float)completing.GetType().GetField("destroyTime", Private).GetValue(completing);
+                            float lifetime = obstacle != null && mode.Contains("Ram") ? traffic.destroyedLifetime : tuning.destroyedLifetime;
+                            Check(Mathf.Abs(deadline - (Time.time + lifetime)) < .001f,
+                                label + ": completing shell lost its authored lifetime");
+                            Call(finish, "ClearPlayerTravelLanes");
+                            Call(completing, "Update");
+                            Check(vehicle.activeSelf && (float)completing.GetType().GetField("destroyTime", Private).GetValue(completing) == deadline,
+                                label + ": repeated finish cleanup removed the final shell or reset its lifetime");
+                        }
+                        Check(mission.Points == completedPoints && VoxelCurrencyState.Balance == completedCash,
+                            label + ": finish cleanup awarded extra points or currency");
+                        mission.Configure(missionTuning);
+                        Check(mission.CompletionEnemy == null, label + ": a new mission retained the previous finishing enemy");
+                        report.Add(label + ": correct final-hit attribution, earlier-enemy cleanup, protected shell/lifetime, repeated cleanup, no duplicate rewards, reset.");
+                    }
                 }
                 finally
                 {
@@ -267,6 +369,65 @@ namespace VoxelRacer.Editor
                     globalFields[0].SetValue(null, null);
                 }
             }
+        }
+
+        private static void CheckRamWreckMotion(object owner, VoxelCarController player, Vector3 direction, bool expected, string label)
+        {
+            object motion = owner.GetType().GetField("ramWreckMotion", Private).GetValue(owner);
+            var type = motion.GetType();
+            Check((bool)type.GetProperty("Active").GetValue(motion) == expected, label + ": wrong directional ram-kill activation");
+            if (!expected) return;
+            Vector3 actualVelocity = (Vector3)owner.GetType().GetField("velocity", Private).GetValue(owner);
+            Vector3 actualAxis = (Vector3)type.GetProperty("SpinAxis").GetValue(motion);
+            bool rear = direction == Vector3.forward;
+            Check(Mathf.Abs(actualVelocity.y - 15f) < .001f && actualVelocity.z > 0,
+                label + ": lethal ram did not override normal lift with 15m/s up/forward flight");
+            Check(rear ? Mathf.Abs(actualVelocity.x) < .001f && Vector3.Dot(actualAxis, Vector3.right) > .999f :
+                Mathf.Abs(Mathf.Abs(actualVelocity.x) * 1.5f - actualVelocity.z) < .001f && actualVelocity.x * direction.x > 0 &&
+                Vector3.Dot(actualAxis, -Vector3.forward * Mathf.Sign(direction.x)) > .999f,
+                label + ": wrong rear pitch or diagonal outward barrel roll");
+            var probe = new GameObject("Temporary directional wreck probe");
+            Quaternion oldPlayerRotation = player.transform.rotation;
+            try
+            {
+                foreach (float yaw in new[] { 0f, 63f, 180f })
+                foreach (float dt in new[] { 1f / 30f, 1f / 60f, 1f / 120f, .25f })
+                {
+                    Quaternion heading = Quaternion.Euler(0, yaw, 0); player.transform.rotation = heading;
+                    var arguments = new object[] { player, heading * direction, 20f, heading * new Vector3(0, 20, 25) };
+                    type.GetMethod("Begin").Invoke(motion, arguments);
+                    Vector3 velocity = (Vector3)arguments[3], launch = velocity;
+                    float expectedForwardSpeed = (Mathf.Max(0f, player.CurrentSpeed, 20f) + 15f * .5f) * (rear ? 1f : 1.5f);
+                    Check(Mathf.Abs(velocity.y - 15f) < .001f &&
+                        Mathf.Abs(Vector3.Dot(velocity, heading * Vector3.forward) - expectedForwardSpeed) < .001f,
+                        label + ": normal destruction forces overrode the ram's 15m/s lift or 15m/s kick");
+                    Vector3 axis = (Vector3)type.GetProperty("SpinAxis").GetValue(motion);
+                    Check(Mathf.Abs(Vector3.Dot(axis, heading * (rear ? Vector3.right : Vector3.forward))) > .999f,
+                        label + ": spin axis did not follow impact heading");
+                    probe.transform.SetPositionAndRotation(Vector3.zero, heading);
+                    const float duration = .75f;
+                    for (float elapsed = 0; elapsed < duration - .00001f;)
+                    {
+                        float step = Mathf.Min(dt, duration - elapsed);
+                        var advance = new object[] { probe.transform, velocity, step };
+                        type.GetMethod("Advance").Invoke(motion, advance); velocity = (Vector3)advance[1]; elapsed += step;
+                    }
+                    Vector3 expectedPosition = launch * duration + Physics.gravity * (.5f * duration * duration);
+                    Check(Vector3.Distance(probe.transform.position, expectedPosition) < .002f &&
+                        Quaternion.Angle(probe.transform.rotation, Quaternion.AngleAxis(900f * duration, axis) * heading) < .05f,
+                        label + ": flight/flip changed with frame rate or heading");
+                    var noStep = new object[] { probe.transform, velocity, 0f };
+                    Vector3 before = probe.transform.position; Quaternion rotationBefore = probe.transform.rotation;
+                    type.GetMethod("Advance").Invoke(motion, noStep);
+                    Check(probe.transform.position == before && Quaternion.Angle(probe.transform.rotation, rotationBefore) < .01f,
+                        label + ": wreck moved while game clock stopped");
+                }
+                // A frontal ram keeps the existing destruction motion.
+                player.transform.rotation = Quaternion.identity;
+                type.GetMethod("Begin").Invoke(motion, new object[] { player, Vector3.back, 20f, actualVelocity });
+                Check(!(bool)type.GetProperty("Active").GetValue(motion), label + ": frontal hit gained rear/side flight");
+            }
+            finally { player.transform.rotation = oldPlayerRotation; Object.DestroyImmediate(probe); }
         }
     }
 }

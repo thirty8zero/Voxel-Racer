@@ -65,7 +65,7 @@ namespace VoxelRacer.Editor
             try
             {
                 definition = AssetDatabase.LoadAssetAtPath<VoxelCarDefinition>("Assets/Resources/Cars/SpyCar2PlayerCar.asset");
-                tuning = VoxelArmorTuning.LoadExtended(); VoxelArmorUpgradeState.BeginNewRun(); VoxelCurrencyState.Add(10000);
+                tuning = VoxelArmorTuning.LoadExtended(); VoxelArmorUpgradeState.BeginNewRun(); VoxelCurrencyState.Add(100000);
                 root = new GameObject("Temporary Extended Armour Runtime QA");
                 SceneManager.MoveGameObjectToScene(root, SceneManager.CreateScene("Extended Armour Runtime QA"));
                 car = NewCar(); baseline = car.TotalIntegrityVoxels;

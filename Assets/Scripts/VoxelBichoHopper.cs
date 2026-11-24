@@ -99,7 +99,7 @@ namespace VoxelRacer
             Rig.Owner.ApplyHopperHealthDamage(applied);
             if (awardPoints)
             {
-                VoxelMissionProgress.ReportEnemyVoxelDamage();
+                VoxelMissionProgress.ReportEnemyVoxelDamage(1, Rig.Owner);
                 VoxelScorePopup.Show(HealthBar.transform.position, VoxelMissionProgress.GetEnemyVoxelDamagePoints(),
                     VoxelScorePopup.Style.WeaponDamage, healthBar: HealthBar, weaponSource: weaponSource);
             }

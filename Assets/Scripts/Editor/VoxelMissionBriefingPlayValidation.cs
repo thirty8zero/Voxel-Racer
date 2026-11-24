@@ -323,7 +323,7 @@ namespace VoxelRacer.Editor
                         resultsAtFront = enemyPulledAway = enemyDroppedBack = false;
                         SpawnFinishEnemies(car, pickupRoad);
                         var body = car.GetComponentsInChildren<MeshRenderer>().First(r => r.GetComponentInParent<VoxelIndestructiblePart>() == null);
-                        body.gameObject.SetActive(false); VoxelCurrencyState.Add(123);
+                        body.gameObject.SetActive(false); VoxelCurrencyState.Add(1230);
                         VoxelCarRunState.Capture(car); wallet = VoxelCurrencyState.Balance; missing = VoxelCarRunState.MissingVoxelCount;
                         oldIndex = VoxelTrackProgressState.CurrentTrackIndex; nextTrack = VoxelTrackProgressState.NextTrack;
                         // Let VoxelRunFinish start the real success presentation.

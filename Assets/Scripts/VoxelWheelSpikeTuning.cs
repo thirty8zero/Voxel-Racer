@@ -12,7 +12,7 @@ namespace VoxelRacer
         public string description;
         [Tooltip("The single visual model instantiated once on each of the car's four wheels.")]
         public GameObject spikePrefab;
-        [Min(0)] public int purchasePrice = 125;
+        [Min(0)] public int purchasePrice = 1250;
         [FormerlySerializedAs("sideRamDamageBonus")]
         [Tooltip("Percentage added to the struck enemy's player ram damage for side impacts. 15 means +15% (20 becomes 23). Rear impacts are unchanged.")]
         [Min(0f)] public float sideRamDamageBonusPercent = 15f;

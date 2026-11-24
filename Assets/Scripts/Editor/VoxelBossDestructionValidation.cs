@@ -45,6 +45,10 @@ namespace VoxelRacer.Editor
         private static float spikesSpawnedAt;
         private static int warmupFrame;
         private static Case live;
+        private static Case[] persistentShells;
+        private static ParticleSystem[][] persistentShellParticles;
+        private static bool[] verifiedShellTrails;
+        private static float persistentShellsStartedAt;
 
         private static void Check(bool value, string message) { if (!value) throw new InvalidOperationException(message); }
         private static void Equal(float actual, float expected, string message) => Check(Mathf.Abs(actual - expected) < .001f, message + ": " + actual + " != " + expected);
@@ -82,10 +86,10 @@ namespace VoxelRacer.Editor
             private readonly HashSet<GameObject> existingRoots;
             private readonly GameObject go;
 
-            public Case()
+            public Case(string definitionPath = "Bosses/RedVanBoss")
             {
                 existingRoots = scene.GetRootGameObjects().ToHashSet();
-                Settings = Object.Instantiate(Resources.Load<VoxelBossDefinition>("Bosses/RedVanBoss"));
+                Settings = Object.Instantiate(Resources.Load<VoxelBossDefinition>(definitionPath));
                 Settings.entranceDuration = 0;
                 Tuning = Settings.CreateRuntimeVehicleTuning();
                 go = new GameObject("Boss QA"); go.transform.SetParent(root.transform, false);
@@ -138,10 +142,12 @@ namespace VoxelRacer.Editor
                 globals[0].SetValue(null, mission);
                 CheckDamageSettings();
                 CheckDestructionSettings();
+                CheckShellExplosions();
                 CheckDebrisBurst();
                 CheckCompletionOptions();
                 CheckCameraReturnDistance();
                 StartLiveSequence();
+                StartPersistentShellChecks();
                 warmupFrame = Time.frameCount + 3;
                 EditorApplication.update += BeginLiveAfterWarmup;
             }
@@ -251,6 +257,97 @@ namespace VoxelRacer.Editor
             Bounds bounds = body[0].bounds;
             foreach (var piece in body) bounds.Encapsulate(piece.bounds);
             return bounds;
+        }
+
+        private static void CheckShellExplosions()
+        {
+            foreach (string definition in new[] { "Bosses/RedVanBoss", "Bosses/ElBichoLocoBoss" })
+            using (var c = new Case(definition))
+            {
+                var baseline = ShellParticles(c.Enemy).ToDictionary(p => p.name, p => p.main.startSizeMultiplier);
+                Call(c.Enemy, "Explode", Vector3.zero, Vector3.forward, false);
+                var corners = c.Enemy.transform.Cast<Transform>().Where(t => t.name.StartsWith("Boss Shell Fire Smoke ")).ToArray();
+                var particles = ShellParticles(c.Enemy);
+                Check(corners.Length == 4 && particles.Length == 10, "Shell requires five persistent fire/smoke pairs.");
+                foreach (var centre in particles.Where(p => p.transform.parent == c.Enemy.transform))
+                    Equal(centre.main.startSizeMultiplier, baseline[centre.name] * 1.5f, "Centre fire/smoke must grow by 50%");
+                var scales = corners.Select(t => t.GetComponentsInChildren<ParticleSystem>().First(p => p.name == "Damage Fire").main.startSizeMultiplier / baseline["Damage Fire"]).ToArray();
+                Check(scales.All(s => s >= 1f && s <= 1.5f) && scales.Distinct().Count() == 4, "Corner sizes must vary within old/new centre size.");
+                Check(corners.Select(t => t.localPosition.x).Distinct().Count() == 2 &&
+                    corners.Select(t => t.localPosition.z).Distinct().Count() == 2 &&
+                    corners.Select(t => t.localPosition).Distinct().Count() == 4, "Shell corners are not distinct front/rear left/right pairs.");
+                Check(particles.All(p => p.main.loop && p.main.cullingMode == ParticleSystemCullingMode.AlwaysSimulate && p.emission.enabled),
+                    "All shell emitters must loop and stay active out of view.");
+                CaptureAuthoredShell(c, definition.EndsWith("RedVanBoss") ? "Vandito" : "BichoLoco");
+                c.Enemy.transform.position += new Vector3(3, 1, -5);
+                c.Enemy.transform.rotation = Quaternion.Euler(12, 63, 7);
+                Check(corners.All(t => Vector3.Distance(t.position, c.Enemy.transform.TransformPoint(t.localPosition)) < .001f),
+                    "Fire/smoke lost its moving shell attachment.");
+                Call(c.Enemy, "Explode", Vector3.zero, Vector3.forward, false);
+                Check(ShellParticles(c.Enemy).Length == 10, "Repeated defeat duplicated shell fire/smoke.");
+            }
+            report.Add("PASS both bosses: five persistent fire/smoke pairs; centre 150%, four different corners each 100-150%; four separate shell corners; duplicate defeat guarded.");
+        }
+
+        private static ParticleSystem[] ShellParticles(VoxelEnemyCar enemy) => enemy.GetComponentsInChildren<ParticleSystem>()
+            .Where(p => p.transform.parent == enemy.transform || p.transform.parent.name.StartsWith("Boss Shell Fire Smoke ")).ToArray();
+
+        private static void StartPersistentShellChecks()
+        {
+            persistentShells = new[] { new Case(), new Case("Bosses/ElBichoLocoBoss") };
+            persistentShellParticles = new ParticleSystem[2][]; verifiedShellTrails = new bool[2];
+            persistentShellsStartedAt = Time.time;
+            for (int i = 0; i < persistentShells.Length; i++)
+            {
+                var c = persistentShells[i]; c.Settings.detachSpikesOnDestruction = false;
+                c.Settings.maximumDestructionDebris = 0;
+                c.Enemy.transform.position = Vector3.right * (1000 + i * 1000);
+                // Keep auxiliary wrecks outside the primary finish test's lane cleanup.
+                Set(c.Enemy, "laneOffset", 1000f + i * 1000f);
+                Call(c.Enemy, "Explode", Vector3.zero, Vector3.forward, false);
+                persistentShellParticles[i] = ShellParticles(c.Enemy);
+                c.Enemy.enabled = true;
+            }
+        }
+
+        private static void CaptureAuthoredShell(Case c, string name)
+        {
+            // Capture the persistent system after the old short bursts would have expired.
+            foreach (var effects in c.Enemy.GetComponentsInChildren<VoxelVehicleDamageEffects>()) Call(effects, "LateUpdate");
+            foreach (var particles in ShellParticles(c.Enemy)) particles.Simulate(2.6f, false, true);
+            var visible = c.Enemy.GetComponentsInChildren<Renderer>().Where(r => r.enabled && r.gameObject.activeInHierarchy).ToArray();
+            Bounds bounds = visible[0].bounds;
+            foreach (var renderer in visible) bounds.Encapsulate(renderer.bounds);
+            var cameraObject = new GameObject("Temporary authored shell capture", typeof(Camera));
+            var lightObject = new GameObject("Temporary shell capture light", typeof(Light));
+            var captureCamera = cameraObject.GetComponent<Camera>();
+            var light = lightObject.GetComponent<Light>(); light.type = LightType.Directional; light.intensity = 1.8f;
+            light.transform.rotation = Quaternion.Euler(45, 25, 0);
+            var rt = RenderTexture.GetTemporary(1600, 1000, 24); var active = RenderTexture.active;
+            Texture2D image = null;
+            try
+            {
+                captureCamera.enabled = false; captureCamera.fieldOfView = 40;
+                captureCamera.nearClipPlane = .1f; captureCamera.farClipPlane = 1000;
+                captureCamera.clearFlags = CameraClearFlags.SolidColor; captureCamera.backgroundColor = new Color(.09f, .12f, .16f);
+                // Particle renderer bounds include conservative padding; frame closer to
+                // the actual shell so the corner effects can be reviewed clearly.
+                float distance = bounds.extents.magnitude / Mathf.Sin(20f * Mathf.Deg2Rad) * .55f;
+                Vector3 focus = c.Enemy.transform.position + Vector3.up * 3f;
+                captureCamera.transform.position = focus + new Vector3(1f, .65f, -1f).normalized * distance;
+                captureCamera.transform.LookAt(focus);
+                captureCamera.targetTexture = rt; captureCamera.Render(); RenderTexture.active = rt;
+                image = new Texture2D(1600, 1000, TextureFormat.RGB24, false);
+                image.ReadPixels(new Rect(0, 0, 1600, 1000), 0, 0); image.Apply();
+                Directory.CreateDirectory("Temp/BossDestruction");
+                File.WriteAllBytes("Temp/BossDestruction/" + name + "AuthoredShell.png", image.EncodeToPNG());
+            }
+            finally
+            {
+                RenderTexture.active = active; captureCamera.targetTexture = null;
+                if (image != null) Object.DestroyImmediate(image);
+                RenderTexture.ReleaseTemporary(rt); Object.DestroyImmediate(cameraObject); Object.DestroyImmediate(lightObject);
+            }
         }
 
         private static void CheckDebrisBurst()
@@ -454,6 +551,17 @@ namespace VoxelRacer.Editor
                     verifiedHandback = true;
                 }
                 float spikeAge = Time.time - spikesSpawnedAt;
+                float shellAge = Time.time - persistentShellsStartedAt;
+                for (int i = 0; i < persistentShells.Length; i++)
+                {
+                    if (verifiedShellTrails[i] || shellAge < persistentShells[i].Tuning.destroyedLifetime - .5f) continue;
+                    Check(shellAge > 2.25f && persistentShells[i].Enemy != null &&
+                        persistentShellParticles[i].Length == 10 && persistentShellParticles[i].All(p => p != null && p.isEmitting && p.particleCount > 0),
+                        "All five fire/smoke pairs must emit near shell expiry: " + persistentShells[i].Settings.name +
+                        ", age=" + shellAge + ", shell exists=" + (persistentShells[i].Enemy != null) +
+                        ", emitters=" + string.Join(",", persistentShellParticles[i].Select(p => p == null ? "removed" : p.name + ":" + p.isEmitting + "/" + p.particleCount)));
+                    verifiedShellTrails[i] = true;
+                }
                 if (!verifiedSpikeTrails && spikeAge >= live.Settings.spikeDebrisLifetime - .55f)
                 {
                     var spikes = Object.FindObjectsByType<VoxelBossSpikeDebris>(FindObjectsSortMode.None)
@@ -467,10 +575,14 @@ namespace VoxelRacer.Editor
                 }
                 Check(elapsed < 12, "Boss destruction validation timed out");
                 if (!verifiedHandback || spikeAge < live.Settings.spikeDebrisLifetime + .1f) return;
+                if (!verifiedShellTrails.All(v => v) || shellAge < persistentShells.Max(c => c.Tuning.destroyedLifetime) + .1f) return;
+                Check(persistentShells.All(c => c.Enemy == null) && persistentShellParticles.SelectMany(p => p).All(p => p == null),
+                    "Shell fire/smoke must be destroyed together with each shell.");
                 Check(verifiedDebrisMotion, "Live debris expansion was not measured.");
                 Check(Object.FindObjectsByType<VoxelBossSpikeDebris>(FindObjectsSortMode.None).All(s => s.gameObject.scene != scene), "Detached spike/effects lifetime leaked");
                 foreach (var pair in snapshots) Check(pair.Value == EditorJsonUtility.ToJson(pair.Key), "Source tuning changed: " + pair.Key.name);
                 report.Add("PASS all three drills emit smoke and fire near the end of their lifetime and clean up with their particles. Live physics, boss slowdown/restoration, independent coast duration, camera return blend after wreck expiry and reward gating passed.");
+                report.Add("PASS all ten shell particle systems kept emitting near the end of both authored wreck lifetimes (Vandito 6s, Bicho 4s), beyond the old 2.25s burst limit, then were removed with their shells.");
                 Complete(true, "All boss destruction checks passed.");
             }
             catch (Exception error) { Complete(false, error.ToString()); }
@@ -492,6 +604,7 @@ namespace VoxelRacer.Editor
                 camera.targetTexture = rt; camera.Render(); RenderTexture.active = rt;
                 image = new Texture2D(1280, 800, TextureFormat.RGB24, false); image.ReadPixels(new Rect(0, 0, 1280, 800), 0, 0); image.Apply();
                 File.WriteAllBytes("Temp/BossDestruction/ExplodingSpikes.png", image.EncodeToPNG());
+                File.WriteAllBytes("Temp/BossDestruction/ExplodingShell.png", image.EncodeToPNG());
             }
             finally { camera.targetTexture = old; RenderTexture.active = active; if (image != null) Object.DestroyImmediate(image); RenderTexture.ReleaseTemporary(rt); }
         }
@@ -505,6 +618,8 @@ namespace VoxelRacer.Editor
             {
                 if (mission != null) mission.CancelCompletionSlowMotion();
                 live?.Dispose(); live = null;
+                if (persistentShells != null) foreach (var shell in persistentShells) shell.Dispose();
+                persistentShells = null;
                 if (root != null) Object.DestroyImmediate(root);
                 if (traffic != null) Object.DestroyImmediate(traffic);
                 if (missionTuning != null) Object.DestroyImmediate(missionTuning);

@@ -122,7 +122,11 @@ namespace VoxelRacer
                 if (introduction == null) introduction = gameObject.AddComponent<VoxelBossIntroduction>();
                 CurrentStage = Stage.Introduction;
                 introductionPlayed = true;
-                if (introduction.Begin(boss, player, mission, IntroductionComplete)) return;
+                if (introduction.Begin(boss, player, mission, IntroductionComplete))
+                {
+                    mission.HideRadarCoordinates();
+                    return;
+                }
                 CurrentStage = Stage.Clearing;
             }
             spawner.StopSpawning();

@@ -279,7 +279,7 @@ namespace VoxelRacer
 
         private static int ScaleFont(float size, float scale) => Mathf.Max(1, Mathf.RoundToInt(size * scale));
 
-        private static void DrawOutlinedLabel(Rect rect, string text, GUIStyle style, float width, float alpha, Color color)
+        internal static void DrawOutlinedLabel(Rect rect, string text, GUIStyle style, float width, float alpha, Color color)
         {
             style.normal.textColor = new Color(.015f, .025f, .04f, alpha);
             for (int y = -1; y <= 1; y++)

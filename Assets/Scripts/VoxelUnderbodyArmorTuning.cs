@@ -10,7 +10,7 @@ namespace VoxelRacer
         public string description;
         public GameObject armorPrefab;
         public GameObject compatibleCarPrefab;
-        [Min(0)] public int purchasePrice = 700;
+        [Min(0)] public int purchasePrice = 7000;
         [Tooltip("Percentage reduction applied only to mine damage. Fractional voxel damage carries between mine hits.")]
         [Range(0, 100)] public float mineDamageReductionPercent = 30f;
         public Vector3 mountPosition;

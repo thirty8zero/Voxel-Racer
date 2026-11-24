@@ -28,7 +28,7 @@ namespace VoxelRacer
         [Tooltip("Higher levels can replace a lower-level gun in the same hood slot.")]
         [Min(1)] public int upgradeLevel = 1;
         [Tooltip("Currency required for each copy purchased in the repair workshop.")]
-        [Min(0)] public int purchasePrice = 50;
+        [Min(0)] public int purchasePrice = 500;
         [Tooltip("Maximum number of copies of this gun that can be fitted during one run.")]
         [Min(1)] public int maximumPurchases = 2;
 

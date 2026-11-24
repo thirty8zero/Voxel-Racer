@@ -14,7 +14,7 @@ namespace VoxelRacer
 
         [Header("Rewards")]
         [Tooltip("Currency awarded whenever this mission is completed.")]
-        [Min(0)] public int completionCurrencyAward = 100;
+        [Min(0)] public int completionCurrencyAward = 1000;
 
         [Header("Crate Rewards")]
         [Tooltip("Mission-specific reward settings for each crate source. An empty list awards no crate prizes. Prize weights are relative to the other eligible prize types.")]
@@ -22,7 +22,7 @@ namespace VoxelRacer
 
         [Header("Repairs")]
         [Tooltip("Currency per repaired pixel in the garage after completing this mission. Zero makes repairs free.")]
-        [Min(0)] public float repairCostPerPixel = 2f;
+        [Min(0)] public float repairCostPerPixel = 20f;
 
         [Header("Time Bonus")]
         [Tooltip("Finish before this countdown expires for +0.01x per second left on the clock. After expiry, the live multiplier decays by 0.1x each second, down to 1x.")]

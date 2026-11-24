@@ -48,15 +48,15 @@ namespace VoxelRacer.Editor
                 typeof(VoxelRepairUpgradeSceneController).GetProperty("DisplayedCar").SetValue(shop,car);
                 shop.repairTuning=VoxelRepairTuning.Load();
                 typeof(VoxelRepairUpgradeSceneController).GetMethod("BuildUi",flags).Invoke(shop,null);
-                VoxelCurrencyState.Add(3000);
+                VoxelCurrencyState.Add(30000);
                 typeof(VoxelRepairUpgradeSceneController).GetMethod("RefreshUi",flags).Invoke(shop,null);
                 var button=VoxelGarageUpgradeDockValidation.RevealUpgradeCard(root.GetComponentsInChildren<Button>(true).First(b=>b.name=="V6 Engine Purchase Button"));
                 Check(button.interactable,"Shop engine unavailable");button.onClick.Invoke();
-                Check(!VoxelEngineUpgradeState.IsPurchased && VoxelCurrencyState.Balance==3000,"Engine preview charged before confirmation");
+                Check(!VoxelEngineUpgradeState.IsPurchased && VoxelCurrencyState.Balance==30000,"Engine preview charged before confirmation");
                 var placement=(VoxelGarageUpgradePlacement)typeof(VoxelRepairUpgradeSceneController).GetField("upgradePlacement",flags).GetValue(shop);
                 Verify(placement.Car);
                 root.GetComponentsInChildren<Button>(true).First(b=>b.name=="Confirm Upgrade Purchase").onClick.Invoke();
-                Check(VoxelEngineUpgradeState.IsPurchased && VoxelCurrencyState.Balance==1500 && !button.interactable,"Shop purchase failed");
+                Check(VoxelEngineUpgradeState.IsPurchased && VoxelCurrencyState.Balance==15000 && !button.interactable,"Shop purchase failed");
                 Check(!VoxelEngineUpgradeState.TryPurchase(tuning,definition),"Duplicate purchase allowed");
                 VoxelEngineUpgradeState.ApplyTo(car.transform,definition);
                 Check(car.GetComponentsInChildren<Transform>().Count(t=>t.name==VoxelEngineUpgradeState.InstanceName)==1,"Duplicate engine");
@@ -177,7 +177,7 @@ namespace VoxelRacer.Editor
                 "Spoiler or existing body damage did not persist into the next car");
             int balance=VoxelCurrencyState.Balance;
             int bill=(int)typeof(VoxelRepairUpgradeSceneController).GetMethod("GetRepairCost",flags).Invoke(shop,new object[]{100f});
-            Check(shop.repairTuning.GetRepairCost(car,100f,2)==(missing+1)*2,"Spoiler omitted from normal per-voxel repair pricing");
+            Check(shop.repairTuning.GetRepairCost(car,100f,20)==(missing+1)*20,"Spoiler omitted from normal per-voxel repair pricing");
             typeof(VoxelRepairUpgradeSceneController).GetMethod("TryRepair",flags).Invoke(shop,new object[]{100f,bill});
             Check(car.MissingIntegrityVoxels==0 && target.gameObject.activeSelf && VoxelCurrencyState.Balance==balance-bill,
                 "Paid garage full repair did not restore the spoiler and body");

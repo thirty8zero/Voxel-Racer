@@ -50,7 +50,7 @@ namespace VoxelRacer.Editor
                 if(tuning==null)
                 {
                     tuning=ScriptableObject.CreateInstance<VoxelWheelSpikeTuning>();
-                    tuning.displayName="STAR WHEEL SPIKES"; tuning.purchasePrice=400;
+                    tuning.displayName="STAR WHEEL SPIKES"; tuning.purchasePrice=4000;
                     tuning.sideRamDamageBonusPercent=50; tuning.upgradeLevel=2;
                     AssetDatabase.CreateAsset(tuning,TuningPath);
                 }

@@ -7,6 +7,7 @@ namespace VoxelRacer
     [CreateAssetMenu(menuName = "Voxel Racer/Legacy/Destruction Rewards", fileName = "DestructionRewards")]
     public sealed class VoxelDestructionRewards : ScriptableObject
     {
+        public const int CashStep = 100;
         [System.Serializable]
         public sealed class Entry
         {
@@ -19,8 +20,8 @@ namespace VoxelRacer
             [Tooltip("Relative chance of a time prize. Excluded after the mission timer expires, with odds redistributed to the other enabled types.")]
             [Min(0)] public float timeWeight = 1f;
             [Min(0)] public float multiplierBonus = .1f;
-            [Min(10)] public int minimumCash = 10;
-            [Min(10)] public int maximumCash = 50;
+            [Min(CashStep)] public int minimumCash = 100;
+            [Min(CashStep)] public int maximumCash = 500;
             [Min(5)] public int minimumTimeSeconds = 10;
             [Min(5)] public int maximumTimeSeconds = 20;
         }
@@ -56,10 +57,10 @@ namespace VoxelRacer
                         int timeStep = Mathf.Min(timeMax - timeMin, Mathf.FloorToInt(Mathf.Clamp01(amountRoll) * (timeMax - timeMin + 1)));
                         return new Prize { timeSeconds = (timeMin + timeStep) * 5 };
                     }
-                    int min = Mathf.Max(1, Mathf.RoundToInt(entry.minimumCash / 10f));
-                    int max = Mathf.Max(min, Mathf.RoundToInt(entry.maximumCash / 10f));
+                    int min = Mathf.Max(1, Mathf.RoundToInt(entry.minimumCash / (float)CashStep));
+                    int max = Mathf.Max(min, Mathf.RoundToInt(entry.maximumCash / (float)CashStep));
                     int step = Mathf.Min(max - min, Mathf.FloorToInt(Mathf.Clamp01(amountRoll) * (max - min + 1)));
-                    return new Prize { cash = (min + step) * 10 };
+                    return new Prize { cash = (min + step) * CashStep };
                 }
             return default;
         }
@@ -77,8 +78,8 @@ namespace VoxelRacer
                     entry.cashWeight = Mathf.Max(0f, entry.cashWeight);
                     entry.timeWeight = Mathf.Max(0f, entry.timeWeight);
                     entry.multiplierBonus = Mathf.Max(0f, entry.multiplierBonus);
-                    entry.minimumCash = Mathf.Max(10, Mathf.RoundToInt(entry.minimumCash / 10f) * 10);
-                    entry.maximumCash = Mathf.Max(entry.minimumCash, Mathf.RoundToInt(entry.maximumCash / 10f) * 10);
+                    entry.minimumCash = Mathf.Max(CashStep, Mathf.RoundToInt(entry.minimumCash / (float)CashStep) * CashStep);
+                    entry.maximumCash = Mathf.Max(entry.minimumCash, Mathf.RoundToInt(entry.maximumCash / (float)CashStep) * CashStep);
                     entry.minimumTimeSeconds = Mathf.Max(5, Mathf.RoundToInt(entry.minimumTimeSeconds / 5f) * 5);
                     entry.maximumTimeSeconds = Mathf.Max(entry.minimumTimeSeconds, Mathf.RoundToInt(entry.maximumTimeSeconds / 5f) * 5);
                 }

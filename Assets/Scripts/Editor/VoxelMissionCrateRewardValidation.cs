@@ -45,7 +45,7 @@ namespace VoxelRacer.Editor
                 VoxelDestructionRewards.Prize Roll(float chanceRoll = 0, float choice = 0, float amount = 0, bool time = true) =>
                     VoxelDestructionRewards.Roll(new[] { entry }, source, chanceRoll, choice, amount, time);
                 Equal(Roll(choice: 1f / 6f).multiplier, .5f, "Default multiplier third");
-                Equal(Roll(choice: .5f).cash, 10, "Default cash third");
+                Equal(Roll(choice: .5f).cash, 100, "Default cash third");
                 Equal(Roll(choice: 5f / 6f).timeSeconds, 10, "Default time third");
                 entry.chance = .25f;
                 Check(!Empty(Roll(.2499f)) && Empty(Roll(.25f)), "Chance boundary changed.");
@@ -80,27 +80,27 @@ namespace VoxelRacer.Editor
                 Equal(Roll(choice: 1, amount: 1).timeSeconds, 20, "Time-only upper range boundary");
                 Check(Empty(Roll(time: false)), "Time-only mission revived an expired timer.");
                 entry.timeWeight = 0; entry.cashWeight = 1;
-                Equal(Roll(choice: 1, amount: 1).cash, 50, "Cash-only upper choice/range boundary");
-                for (int i = 0; i < 100; i++) Check(Roll(amount: i / 99f).cash % 10 == 0, "Cash lost 10-unit increments.");
+                Equal(Roll(choice: 1, amount: 1).cash, 500, "Cash-only upper choice/range boundary");
+                for (int i = 0; i < 100; i++) Check(Roll(amount: i / 99f).cash % 100 == 0, "Cash lost 100-unit increments.");
                 entry.cashWeight = 0; entry.timeWeight = 1;
                 for (int i = 0; i < 100; i++) Check(Roll(amount: i / 99f).timeSeconds % 5 == 0, "Time lost 5-second increments.");
 
                 a.crateRewards = new[] { new VoxelDestructionRewards.Entry { source = source, chance = 1,
-                    multiplierWeight = 0, cashWeight = 1, timeWeight = 0, minimumCash = 10, maximumCash = 10 } };
+                    multiplierWeight = 0, cashWeight = 1, timeWeight = 0, minimumCash = 100, maximumCash = 100 } };
                 b.crateRewards = new[] { new VoxelDestructionRewards.Entry { source = source, chance = 1,
-                    multiplierWeight = 0, cashWeight = 1, timeWeight = 0, minimumCash = 70, maximumCash = 70 } };
+                    multiplierWeight = 0, cashWeight = 1, timeWeight = 0, minimumCash = 700, maximumCash = 700 } };
                 var mission = root.AddComponent<VoxelMissionProgress>(); mission.enabled = false;
                 typeof(VoxelMissionProgress).GetProperty("Active").SetValue(null, mission);
                 mission.Configure(a);
                 VoxelDestructionRewards.ReportDestroyed(source, Vector3.zero);
-                Equal(mission.BonusCashEarned, 10, "Mission A did not use its own cash prize");
+                Equal(mission.BonusCashEarned, 100, "Mission A did not use its own cash prize");
                 mission.Configure(b);
                 VoxelDestructionRewards.ReportDestroyed(source, Vector3.zero);
-                Equal(mission.BonusCashEarned, 70, "Mission B did not use its own cash prize");
-                a.crateRewards[0].minimumCash = a.crateRewards[0].maximumCash = 20;
-                Equal(b.crateRewards[0].minimumCash, 70, "Mission reward entries share mutable state");
+                Equal(mission.BonusCashEarned, 700, "Mission B did not use its own cash prize");
+                a.crateRewards[0].minimumCash = a.crateRewards[0].maximumCash = 200;
+                Equal(b.crateRewards[0].minimumCash, 700, "Mission reward entries share mutable state");
                 EditorJsonUtility.FromJsonOverwrite(EditorJsonUtility.ToJson(b), copy);
-                Equal(copy.crateRewards[0].minimumCash, 70, "Mission reward serialization lost prize values");
+                Equal(copy.crateRewards[0].minimumCash, 700, "Mission reward serialization lost prize values");
                 Check(copy.crateRewards[0].source == source, "Mission reward serialization lost source reference.");
                 a.crateRewards = Array.Empty<VoxelDestructionRewards.Entry>();
                 mission.Configure(a); VoxelDestructionRewards.ReportDestroyed(source, Vector3.zero);

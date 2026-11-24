@@ -21,7 +21,7 @@ namespace VoxelRacer.Editor
                 tuning.displayName = "Minigun";
                 tuning.compatibleCarPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Cars/SpyCar2PlayerCar.prefab");
                 tuning.upgradeLevel = 2;
-                tuning.purchasePrice = 750;
+                tuning.purchasePrice = 7500;
                 tuning.maximumPurchases = 2;
                 tuning.shotsPerSecond = 14f;
                 tuning.barrelSpinDegreesPerSecond = 1080f;

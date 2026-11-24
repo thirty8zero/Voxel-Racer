@@ -13,8 +13,9 @@ MonoBehaviour:
   m_Name: ExtendedDoorArmorTuning
   m_EditorClassIdentifier: Assembly-CSharp::VoxelRacer.VoxelArmorTuning
   displayName: EXTENDED DOOR ARMOUR
+  description: 
   panelPrefab: {fileID: 6779676715966363898, guid: aa0e23d95424dfa42b49f764e5c86136, type: 3}
-  panelPurchasePrice: 450
+  panelPurchasePrice: 5500
   voxelHitPoints: 3
   upgradeLevel: 2
   compatibleCarPrefab: {fileID: 7422917196529361028, guid: c4b2b884ffbd2ca4884642c912e47ce8, type: 3}

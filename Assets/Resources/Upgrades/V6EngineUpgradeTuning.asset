@@ -15,6 +15,6 @@ MonoBehaviour:
   displayName: V6 ENGINE
   enginePrefab: {fileID: 4111973463659655406, guid: 1030052707b7eb24fb0c7e994b13407d, type: 3}
   compatibleCarPrefab: {fileID: 7422917196529361028, guid: c4b2b884ffbd2ca4884642c912e47ce8, type: 3}
-  purchasePrice: 1500
+  purchasePrice: 15000
   topSpeedBonusPercent: 15
   accelerationBonusPercent: 25

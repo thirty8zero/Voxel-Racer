@@ -19,7 +19,7 @@ namespace VoxelRacer.Editor
                 VoxelUpgradeFitPreview.Open((ScriptableObject)target);
             if(target is VoxelMissionTuning)
             {
-                EditorGUILayout.HelpBox("Enemy destruction scores are on each enemy vehicle tuning. Crate Rewards below belong to this mission: chance is per destroyed crate; prize weights set the relative odds after a successful roll. Empty sources or all-zero weights award nothing. Cash uses steps of 10, time uses steps of 5; time prizes are excluded after expiry.",MessageType.Info);
+                EditorGUILayout.HelpBox("Enemy destruction scores are on each enemy vehicle tuning. Crate Rewards below belong to this mission: chance is per destroyed crate; prize weights set the relative odds after a successful roll. Empty sources or all-zero weights award nothing. Cash uses steps of 100, time uses steps of 5; time prizes are excluded after expiry.",MessageType.Info);
             }
             if(target is VoxelDestructionRewards)
                 EditorGUILayout.HelpBox("Legacy shared reward reference. Gameplay now reads Crate Rewards on the active mission's Mission Tuning asset; changes here do not affect missions.",MessageType.Info);

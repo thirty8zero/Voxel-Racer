@@ -106,6 +106,7 @@ namespace VoxelRacer
             Frame(cash.gameObject,new Color(.32f,.38f,.45f),new Color(.018f,.029f,.044f,.94f));
             currencyText.transform.SetParent(cash.transform,false);Place(currencyText.rectTransform,new(.5f,.5f),new(22,0),new(260,65));
             currencyText.font=GarageMono;currencyText.fontSize=40;currencyText.alignment=TextAnchor.MiddleCenter;currencyText.color=Color.white;
+            currencyText.resizeTextForBestFit=true;currencyText.resizeTextMinSize=22;currencyText.resizeTextMaxSize=40;
             for(int i=0;i<3;i++)
             {var note=VoxelMenuUi.CreatePanel(cash.transform,"Cash Stack",new(.5f,.5f),new(-127,-12+i*10),new(38,16));note.color=new Color(.16f,.62f+i*.14f,.16f);note.transform.localRotation=Quaternion.Euler(0,0,-15);note.raycastTarget=false;
              var band=VoxelMenuUi.CreatePanel(note.transform,"Cash Band",new(.5f,.5f),Vector2.zero,new(7,16));band.color=new Color(.05f,.30f,.08f);band.raycastTarget=false;}

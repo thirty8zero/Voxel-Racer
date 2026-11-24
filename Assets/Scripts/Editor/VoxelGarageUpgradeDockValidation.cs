@@ -175,7 +175,7 @@ namespace VoxelRacer.Editor
             }
             Check(VoxelCurrencyState.Balance==0 && VoxelGunUpgradeState.PurchasedLongGunCount==0 && !VoxelEngineUpgradeState.IsPurchased &&
                 !VoxelMissileUpgradeState.IsPurchased(false) && !VoxelMissileUpgradeState.IsPurchased(true),"Unaffordable callbacks spent or equipped upgrades");
-            VoxelCurrencyState.Add(100000);Refresh(shop);
+            VoxelCurrencyState.Add(1000000);Refresh(shop);
             Check(cards.All(c => c.State == (c.Level == 1 ? VoxelGarageUpgradeState.Affordable : VoxelGarageUpgradeState.Locked)),
                 "A fresh run must offer all level 1 parts and lock the higher levels even with enough cash");
             int LitSegments(VoxelGarageUpgradeCard card) => card.GetComponentsInChildren<Image>(true)
@@ -199,7 +199,7 @@ namespace VoxelRacer.Editor
                 "Confirming the prerequisite must move the newly unlocked card ahead of locked parts immediately");
             CheckCardOrder(cards);
             CheckCategories(shop);
-            VoxelCurrencyState.Add(100000);
+            VoxelCurrencyState.Add(1000000);
             Refresh(shop);
             RevealUpgradeCard(starCard.GetComponent<Button>()).onClick.Invoke();
             Check(VoxelWheelSpikeUpgradeState.TryPurchase(VoxelWheelSpikeTuning.Load()), "Could not set up affordable level 2 check");
@@ -227,7 +227,7 @@ namespace VoxelRacer.Editor
             CheckCategories(shop);
             ResetPurchases();typeof(VoxelGunUpgradeState).GetField("installed",Static).SetValue(null,
                 new[] { VoxelGunUpgradeState.LongGunTuning, null });
-            VoxelCurrencyState.Add(100000);Refresh(shop);
+            VoxelCurrencyState.Add(1000000);Refresh(shop);
             Check(shop.GetComponentsInChildren<VoxelGarageUpgradeCard>(true).First(c=>c.name=="Long Gun Purchase Button").State==VoxelGarageUpgradeState.Affordable,
                 "One equipped gun must leave the next gun slot purchasable");
             var incompatible=ScriptableObject.CreateInstance<VoxelCarDefinition>();
@@ -239,7 +239,7 @@ namespace VoxelRacer.Editor
             }
             finally{typeof(VoxelRepairUpgradeSceneController).GetField("definition",Instance).SetValue(shop,definition);Object.DestroyImmediate(incompatible);}
             CheckMissionPreview(shop);
-            ResetPurchases();VoxelCurrencyState.Reset();VoxelCurrencyState.Add(100000);Refresh(shop);
+            ResetPurchases();VoxelCurrencyState.Reset();VoxelCurrencyState.Add(1000000);Refresh(shop);
             var damaged=car.GetComponentsInChildren<MeshRenderer>().First(r=>r.GetComponentInParent<VoxelIndestructiblePart>()==null);
             damaged.gameObject.SetActive(false);int missing=car.RepairableIntegrityVoxels;
             int balance=VoxelCurrencyState.Balance;
@@ -254,7 +254,7 @@ namespace VoxelRacer.Editor
             Check(VoxelCurrencyState.Balance==balance-VoxelEngineUpgradeTuning.Load().purchasePrice-VoxelMissileLauncherTuning.Load().weapon.purchasePrice,"Purchase prices charged incorrectly");
             Check(!damaged.gameObject.activeSelf && car.RepairableIntegrityVoxels==missing,"Purchase repaired existing damage");
             damaged.gameObject.SetActive(true);car.ResetIntegrityBaseline();
-            VoxelCurrencyState.Reset();VoxelCurrencyState.Add(200);Refresh(shop);
+            VoxelCurrencyState.Reset();VoxelCurrencyState.Add(2000);Refresh(shop);
         }
 
         private static void CheckRarityBorders(Transform parent)

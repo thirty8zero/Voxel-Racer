@@ -27,7 +27,7 @@ namespace VoxelRacer.Editor
             if (weapon == null)
             {
                 weapon = ScriptableObject.CreateInstance<VoxelGunTuning>();
-                weapon.displayName = "MISSILE LAUNCHER"; weapon.purchasePrice = 650; weapon.shotsPerSecond = .65f;
+                weapon.displayName = "MISSILE LAUNCHER"; weapon.purchasePrice = 6500; weapon.shotsPerSecond = .65f;
                 weapon.projectileSpeed = 75; weapon.maximumRange = 160; weapon.damagePerBullet = 35; weapon.areaOfEffectRadius = 1.8f;
                 weapon.projectileKind = VoxelProjectileKind.Missile;
                 AssetDatabase.CreateAsset(weapon, weaponPath);

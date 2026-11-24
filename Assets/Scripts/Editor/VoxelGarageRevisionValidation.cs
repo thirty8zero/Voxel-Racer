@@ -45,7 +45,7 @@ namespace VoxelRacer.Editor
             float oldScale=Time.timeScale;
             try
             {
-                Check(mission.repairCostPerPixel==2, "New missions must retain the previous repair price by default.");
+                Check(mission.repairCostPerPixel==20, "New missions must use the rescaled default repair price.");
                 var definition=Resources.Load<VoxelCarDefinition>("Cars/SpyCar2PlayerCar");
                 var model=Object.Instantiate(definition.visualPrefab,root.transform);
                 var car=model.AddComponent<VoxelCarController>();car.enabled=false;car.ResetIntegrityBaseline();
@@ -59,21 +59,21 @@ namespace VoxelRacer.Editor
                 var camera=cameraObject.AddComponent<Camera>();camera.enabled=false;
                 Set(shop,"workshopCamera",camera);shop.ApplyCameraTuning();
                 track.missionTuning=mission;nextTrack.missionTuning=nextMission;
-                mission.repairCostPerPixel=.7f;nextMission.repairCostPerPixel=5;
+                mission.repairCostPerPixel=7f;nextMission.repairCostPerPixel=50;
                 sequence.tracks=new[]{track,nextTrack};
                 typeof(VoxelTrackProgressState).GetField("sequence",Static).SetValue(null,sequence);
                 typeof(VoxelTrackProgressState).GetField("currentTrackIndex",Static).SetValue(null,0);
                 Call(shop,"BuildUi");Call(shop,"RefreshUi");Canvas.ForceUpdateCanvases();Call(shop,"LayoutGarageDock");
-                Check((int)Call(shop,"GetRepairCost",100f)==4,"Garage used the next mission or failed to round fractional total cost up.");
+                Check((int)Call(shop,"GetRepairCost",100f)==40,"Garage used the next mission or failed to round fractional total cost up.");
                 foreach(float percent in new[]{10f,25f,50f})
-                    Check((int)Call(shop,"GetRepairCost",percent)==Mathf.CeilToInt(Mathf.CeilToInt(car.TotalIntegrityVoxels*percent/100)*.7f),
+                    Check((int)Call(shop,"GetRepairCost",percent)==10*Mathf.CeilToInt(Mathf.CeilToInt(car.TotalIntegrityVoxels*percent/100)*.7f),
                         "Partial repair cost ignored the completed mission's price.");
-                Check(repair.GetRepairCost(car,100f)==10,"Default repair prices changed.");
+                Check(repair.GetRepairCost(car,100f)==100,"Default repair prices were not rescaled.");
                 typeof(VoxelTrackProgressState).GetField("currentTrackIndex",Static).SetValue(null,1);
-                Check((int)Call(shop,"GetRepairCost",100f)==25,"Per-mission price did not change.");
+                Check((int)Call(shop,"GetRepairCost",100f)==250,"Per-mission price did not change.");
                 typeof(VoxelTrackProgressState).GetField("currentTrackIndex",Static).SetValue(null,0);
                 CheckRepairAffordability(shop, car, mission);
-                VoxelCurrencyState.Reset();VoxelCurrencyState.Add(4);
+                VoxelCurrencyState.Reset();VoxelCurrencyState.Add(40);
                 var repairPanel=shop.transform.Find("Repair Upgrade UI/Repair Panel").gameObject;
                 Call(shop,"ShowGaragePanel",repairPanel);Call(shop,"TryRepair",100f,(int)Call(shop,"GetRepairCost",100f));
                 Check(VoxelCurrencyState.Balance==0 && car.RepairableIntegrityVoxels==0 && !repairPanel.activeSelf,
@@ -126,7 +126,7 @@ namespace VoxelRacer.Editor
                 Check(shop.NextRaceButton.interactable && shop.NextRaceButton.GetComponent<CanvasGroup>().alpha==1,
                     "Next Mission was not ready with no pending upgrades.");
                 Directory.CreateDirectory("Temp");File.WriteAllText("Temp/GarageRevisionValidation.txt",
-                    "PASS: completed-mission repair prices, default 2, fractional total rounding, 10/25/50/full quotes, exact-budget and free repairs, full repair navigation, smooth projection transition, paused clock, interruption continuity, selected linear/ease-in/ease-out/Smooth Step curves, selection retained during active transitions, exact endpoints, zero duration, fixed rotation/zoom framing, matching 30%-footprint Back buttons and layout. Cash, damage, purchases, campaign and time scale restored.");
+                    "PASS: completed-mission repair prices, default 20, fractional total rounding, 10/25/50/full quotes, exact-budget and free repairs, full repair navigation, smooth projection transition, paused clock, interruption continuity, selected linear/ease-in/ease-out/Smooth Step curves, selection retained during active transitions, exact endpoints, zero duration, fixed rotation/zoom framing, matching 30%-footprint Back buttons and layout. Cash, damage, purchases, campaign and time scale restored.");
                 Debug.Log("PASS garage mission pricing, camera transitions and Back buttons.");
             }
             catch(Exception e){Directory.CreateDirectory("Temp");File.WriteAllText(repairsOnly ? "Temp/GarageRepairAvailabilityValidation.txt" : "Temp/GarageRevisionValidation.txt","FAIL: "+e);throw;}
@@ -164,7 +164,7 @@ namespace VoxelRacer.Editor
                 Call(shop, "TryRepair", percentages[i], cost);
                 Check(car.RepairableIntegrityVoxels == missing && VoxelCurrencyState.Balance == cost - 1,
                     "Unaffordable repair changed cash or damage.");
-                VoxelCurrencyState.Add(1); Call(shop, "RefreshUi");
+                VoxelCurrencyState.Add(10); Call(shop, "RefreshUi");
                 Check(button.interactable && button.GetComponent<CanvasGroup>().alpha == 1f,
                     "An exact budget must restore the repair option: " + names[i]);
             }

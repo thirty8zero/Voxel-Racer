@@ -64,7 +64,7 @@ namespace VoxelRacer
             if (!touched && !directImpact) return;
             CurrentHealth = Mathf.Max(0, CurrentHealth - damage);
             VoxelMissionProgress.ReportEnemyVoxelDestroyed(removed, centre);
-            VoxelMissionProgress.ReportEnemyVoxelDamage(removed);
+            VoxelMissionProgress.ReportEnemyVoxelDamage(removed, this);
             TryRequestEvasiveLaneChange(); CheckBossBodyDestroyed();
             if (healthBar != null) healthBar.SetHealth(HealthPercent);
             if (CurrentHealth <= 0) Explode(centre, direction);

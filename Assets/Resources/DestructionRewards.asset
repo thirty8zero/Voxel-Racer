@@ -19,7 +19,7 @@ MonoBehaviour:
     cashWeight: 1
     timeWeight: 1
     multiplierBonus: 0.5
-    minimumCash: 10
-    maximumCash: 50
+    minimumCash: 100
+    maximumCash: 500
     minimumTimeSeconds: 10
     maximumTimeSeconds: 20

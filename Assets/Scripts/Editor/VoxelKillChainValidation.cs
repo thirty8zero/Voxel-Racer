@@ -112,7 +112,7 @@ namespace VoxelRacer.Editor
                 tuning.maximumTimeMultiplier = 5; tuning.enemyDestroyedMultiplier = 0; tuning.requiredPoints = tuning.enemyVehicleDestroyedPoints * 2;
                 mission.Configure(tuning); VoxelMissionProgress.ReportEnemyVehicleDestroyed(); VoxelMissionProgress.ReportEnemyVehicleDestroyed();
                 Check(mission.IsComplete, "Completing kill didn't finish mission"); Equal(mission.EffectiveTimeBonusMultiplier, 1.25f, "Final kill banks pending combo");
-                Equal(mission.TotalCurrencyEarned, Mathf.RoundToInt(tuning.completionCurrencyAward * 2.45f), "Payout includes combo/time bonus");
+                Equal(mission.TotalCurrencyEarned, VoxelCurrencyState.MultiplyAndRound(tuning.completionCurrencyAward, 2.45f), "Payout includes combo/time bonus");
                 Equal(mission.KillChainCount, 0, "Completion clears chain"); VoxelMissionProgress.ReportEnemyVehicleDestroyed(); mission.AdvanceBonusClock(10); Equal(mission.EffectiveTimeBonusMultiplier, 1.25f, "No duplicate completion reward");
                 tuning.requiredPoints = 100000; mission.Configure(tuning); VoxelMissionProgress.ReportEnemyVehicleDestroyed(); VoxelMissionProgress.ReportEnemyVehicleDestroyed();
                 tuning.requiredPoints = mission.Points + 1; VoxelMissionProgress.ReportEnemyVoxelDamage(); Equal(mission.EffectiveTimeBonusMultiplier, 1.25f, "Completion banks active displayed combo once");

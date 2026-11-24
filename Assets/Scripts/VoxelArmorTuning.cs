@@ -11,7 +11,7 @@ namespace VoxelRacer
         public string description;
         public GameObject panelPrefab;
         [FormerlySerializedAs("purchasePrice")]
-        [Min(0)] public int panelPurchasePrice = 100;
+        [Min(0)] public int panelPurchasePrice = 1000;
         [Tooltip("Damage points needed to remove one armour voxel. A normal body voxel costs one point.")]
         [Min(1)] public int voxelHitPoints = 2;
         [Tooltip("Higher levels replace lower-level armour on the same door; panels never stack.")]

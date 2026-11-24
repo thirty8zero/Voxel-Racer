@@ -312,7 +312,7 @@ namespace VoxelRacer
             // current track still identifies the mission whose damage is repaired.
             var mission = VoxelTrackProgressState.CurrentTrack?.missionTuning ?? VoxelMissionTuning.Load();
             return repairTuning != null
-                ? repairTuning.GetRepairCost(DisplayedCar, repairPercent, mission != null ? mission.repairCostPerPixel : 2)
+                ? repairTuning.GetRepairCost(DisplayedCar, repairPercent, mission != null ? mission.repairCostPerPixel : 20)
                 : 0;
         }
 

@@ -97,6 +97,7 @@ namespace VoxelRacer
         private void ClearIfInPlayerTravelLane(MonoBehaviour objectToRemove, float objectLaneOffset, float laneTolerance)
         {
             if (heldBoss != null && objectToRemove == heldBoss) return;
+            if (missionProgress != null && objectToRemove == missionProgress.CompletionEnemy) return;
             bool occupiesCurrentLane = Mathf.Abs(objectLaneOffset - target.CurrentLaneOffset) <= laneTolerance;
             // A moving pickup checks the next lane as traffic passes. Only the stationary
             // finish can keep following the player's last steering request.

@@ -48,7 +48,7 @@ namespace VoxelRacer.Editor
                 if (tuning == null)
                 {
                     tuning = ScriptableObject.CreateInstance<VoxelUnderbodyArmorTuning>();
-                    tuning.purchasePrice = 700; tuning.mineDamageReductionPercent = 30;
+                    tuning.purchasePrice = 7000; tuning.mineDamageReductionPercent = 30;
                     tuning.compatibleCarPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Cars/SpyCar2PlayerCar.prefab");
                     AssetDatabase.CreateAsset(tuning, TuningPath);
                 }

@@ -70,7 +70,7 @@ namespace VoxelRacer.Editor
                 root = new GameObject("Temporary live multiplier QA");
                 tuning = ScriptableObject.CreateInstance<VoxelMissionTuning>();
                 tuning.timeBonusCurrencyMultiplier = 2; tuning.timeLimitSeconds = 120;
-                tuning.requiredPoints = 100000; tuning.completionCurrencyAward = 100;
+                tuning.requiredPoints = 100000; tuning.completionCurrencyAward = 1000;
                 mission = root.AddComponent<VoxelMissionProgress>(); mission.Configure(tuning);
                 var gate = new GameObject("Inactive opening gate"); gate.transform.SetParent(root.transform); gate.SetActive(false);
                 mission.SetStartCountdown(gate.AddComponent<VoxelStartCountdown>());
@@ -133,12 +133,12 @@ namespace VoxelRacer.Editor
                         Equal(mission.EffectiveTimeBonusMultiplier, 1.8f, "Second overtime tick");
                         CheckPulse();
                         Time.timeScale = 0; tuning.requiredPoints = 1; mission.Configure(tuning);
-                        mission.AdvanceBonusClock(90); mission.AddBonusCash(40);
+                        mission.AdvanceBonusClock(90); mission.AddBonusCash(400);
                         VoxelMissionProgress.ReportEnemyVoxelDamage();
                         Equal(mission.EffectiveTimeBonusMultiplier, 2, "Completion time bonus changed mission multiplier");
                         Equal(mission.FinalRewardMultiplier, 2.3f, "Completion adds .01 per remaining second for payout");
                         Equal((float)typeof(VoxelMissionProgress).GetField("displayedMultiplierBonus", Private).GetValue(mission), 2, "Completion bonus changed original HUD");
-                        Equal(VoxelCurrencyState.Balance, cash + 270, "Completion cash credited correctly");
+                        Equal(VoxelCurrencyState.Balance, cash + 2700, "Completion cash credited correctly");
                         rewards = root.AddComponent<VoxelPostRaceContinue>(); rewards.missionProgress = mission;
                         typeof(VoxelPostRaceContinue).GetMethod("BuildRewardSequence", Private).Invoke(rewards, null);
                         Next(5); break;
@@ -151,7 +151,7 @@ namespace VoxelRacer.Editor
                         Equal(mission.EffectiveTimeBonusMultiplier, 2, "Completed mission multiplier must freeze");
                         Equal(mission.FinalRewardMultiplier, 2.3f, "Completed payout multiplier must freeze");
                         VoxelMissionProgress.ReportEnemyVoxelDamage();
-                        Equal(VoxelCurrencyState.Balance, cash + 270, "Duplicate completion paid twice");
+                        Equal(VoxelCurrencyState.Balance, cash + 2700, "Duplicate completion paid twice");
                         root.transform.Find("Mission Reward UI").gameObject.SetActive(false);
                         mission.Configure(tuning); mission.AdvanceBonusClock(114); mission.AddBonusTime(1);
                         timer=root.AddComponent<VoxelMissionTimerDisplay>();timer.Configure(mission);

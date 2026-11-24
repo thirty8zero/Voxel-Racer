@@ -6,7 +6,23 @@ namespace VoxelRacer
     public static class VoxelRadarObjectiveHud
     {
         public const string Instruction = "Find and destroy a radar car to locate the Boss";
+        public const string LocationAcquired = "Target location acquired";
+        public const float DownloadDelaySeconds = 1f, DownloadDotSeconds = .25f;
+        private static readonly GUIContent DownloadFullText = new("Downloading coordinates...");
+        private static readonly string[] DownloadFrames = {
+            "Downloading coordinates<color=#FFFFFF00>...</color>",
+            "Downloading coordinates.<color=#FFFFFF00>..</color>",
+            "Downloading coordinates..<color=#FFFFFF00>.</color>",
+            "Downloading coordinates..."
+        };
         private static Texture2D silhouette, explosion;
+        private static GUIStyle downloadStyle;
+
+        public static string DownloadText(float seconds)
+        {
+            int frame = Mathf.FloorToInt(Mathf.Max(0f, seconds - DownloadDelaySeconds) / DownloadDotSeconds) % DownloadFrames.Length;
+            return DownloadFrames[frame];
+        }
 
         public static Rect Area(float screenWidth)
         {
@@ -15,7 +31,8 @@ namespace VoxelRacer
             return new Rect((screenWidth - width) * .5f, 18f, width, 72f);
         }
 
-        public static void Draw(Rect area, float alpha, bool destroyed, float secondsSinceDestruction)
+        public static void Draw(Rect area, float alpha, bool destroyed, float secondsSinceDestruction,
+            bool showCoordinates = true)
         {
             if (alpha <= 0f) return;
             EnsureArtwork();
@@ -25,11 +42,13 @@ namespace VoxelRacer
             var style = new GUIStyle(GUI.skin.label)
             {
                 font = VoxelHudStyles.HudFont, fontSize = 28,
-                alignment = TextAnchor.MiddleCenter, normal = { textColor = Color.white }
+                alignment = TextAnchor.MiddleCenter, richText = true, normal = { textColor = Color.white }
             };
+            string heading = destroyed ? LocationAcquired : Instruction;
             style.fontSize = Mathf.Max(12, Mathf.FloorToInt(28f * Mathf.Min(1f,
-                (area.width - 28f) / style.CalcSize(new GUIContent(Instruction)).x)));
-            GUI.Label(new Rect(area.x + 12f, area.y, area.width - 24f, 30f), Instruction, style);
+                (area.width - 28f) / style.CalcSize(new GUIContent(heading)).x)));
+            GUI.color = new Color(1f, 1f, 1f, destroyed && !showCoordinates ? 0f : alpha);
+            GUI.Label(new Rect(area.x + 12f, area.y, area.width - 24f, 30f), heading, style);
             GUI.color = new Color(.86f, .90f, .94f, alpha);
             GUI.DrawTexture(new Rect(area.center.x - 40f, area.y + 31f, 80f, 37.5f), silhouette);
             if (destroyed)
@@ -39,8 +58,39 @@ namespace VoxelRacer
                 GUI.color = new Color(1f, 1f, 1f, alpha);
                 GUI.DrawTexture(new Rect(area.center.x - size * .5f + 4f,
                     area.y + 49f - size * .5f, size, size), explosion);
+                if (showCoordinates && secondsSinceDestruction >= DownloadDelaySeconds)
+                    DrawDownload(area, alpha, secondsSinceDestruction);
             }
             GUI.color = previous;
+        }
+
+        private static void DrawDownload(Rect panel, float alpha, float seconds)
+        {
+            downloadStyle ??= new GUIStyle(GUI.skin.label)
+            {
+                font = VoxelHudStyles.HudFont, fontStyle = FontStyle.Normal,
+                alignment = TextAnchor.MiddleCenter, richText = true, wordWrap = false
+            };
+            // Include the outline and all three dots when fitting. Hidden dots reserve
+            // their width, so neither the font size nor the centred line shifts as they blink.
+            const float outline = 2f;
+            float width = Mathf.Max(1f, panel.width - 32f);
+            downloadStyle.fontSize = 100;
+            float measured = downloadStyle.CalcSize(DownloadFullText).x;
+            downloadStyle.fontSize = Mathf.Max(1, Mathf.FloorToInt(100f * (width - outline * 2f) / measured));
+            while (downloadStyle.fontSize > 1 && downloadStyle.CalcSize(DownloadFullText).x + outline * 2f > width)
+                downloadStyle.fontSize--;
+            while (true)
+            {
+                downloadStyle.fontSize++;
+                if (downloadStyle.CalcSize(DownloadFullText).x + outline * 2f > width)
+                { downloadStyle.fontSize--; break; }
+            }
+            var area = new Rect(panel.center.x - width * .5f, panel.yMax + 8f,
+                width, downloadStyle.CalcSize(DownloadFullText).y);
+            GUI.color = new Color(1f, 1f, 1f, alpha);
+            VoxelStartCountdown.DrawOutlinedLabel(area, DownloadText(seconds), downloadStyle,
+                outline, 1f, new Color(.70f, .86f, .96f));
         }
 
         private static void EnsureArtwork()

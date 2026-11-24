@@ -13,6 +13,7 @@ namespace VoxelRacer
         private VoxelCarController player;
         private ParticleSystem smoke,fire;
         private bool externalHealth;
+        private float particleSizeMultiplier = 1f;
         private Vector3 previousPosition;
         private static Material particleMaterial;
         public bool SmokeActive {get;private set;}
@@ -99,6 +100,24 @@ namespace VoxelRacer
             SmokeActive=damage>=smokeDamageThreshold;FireActive=damage>=fireDamageThreshold;
             if(smoke!=null) {var e=smoke.emission;e.enabled=SmokeActive;}
             if(fire!=null) {var e=fire.emission;e.enabled=FireActive;}
+        }
+        /// <summary>Keep both owned emitters burning until their owner is removed.</summary>
+        public void BurnUntilDestroyed(float sizeMultiplier = 1f)
+        {
+            externalHealth = true;
+            float size = Mathf.Max(.01f, sizeMultiplier);
+            float ratio = size / particleSizeMultiplier;
+            foreach (var particles in new[] { smoke, fire })
+            {
+                if (particles == null) continue;
+                var main = particles.main;
+                main.startSizeMultiplier *= ratio;
+                main.loop = true;
+                main.cullingMode = ParticleSystemCullingMode.AlwaysSimulate;
+                var shape = particles.shape; shape.radius *= ratio;
+            }
+            particleSizeMultiplier = size;
+            SetDamageFraction(1f);
         }
         private static void Drift(ParticleSystem ps,Vector3 velocity)
         {

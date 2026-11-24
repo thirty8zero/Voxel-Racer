@@ -42,8 +42,11 @@ namespace VoxelRacer
         private float destroyTime;
         private float nextCollisionTime;
         private Vector3 velocity;
+        private VoxelRamWreckMotion ramWreckMotion;
+        private bool ramKillPending;
         private VoxelEnemyHealthBar healthBar;
         private VoxelRearRamWobble rearRamWobble;
+        private Bounds bossShellExplosionBounds;
         private VoxelObstacleSpawner spawner;
         private float targetLaneOffset;
         private bool evasiveChanceRolled;
@@ -110,6 +113,8 @@ namespace VoxelRacer
         {
             target = player;
             rearContact = default;
+            ramWreckMotion = default;
+            ramKillPending = false;
             rearImpactBounceStartedAt = -1f;
             VoxelMissileTarget.Register(gameObject);
             trafficTuning = traffic;
@@ -172,6 +177,7 @@ namespace VoxelRacer
                 if(IsBoss)
                 {
                     visual.transform.localScale*=bossVisualScale;
+                    CacheBossShellExplosionBounds(visualRoot);
                     bichoRig = visual.GetComponent<VoxelBichoLocoRig>();
                     var hopperSettings = bossSettings.GetAttack<VoxelBichoLocoTuning>();
                     if (bichoRig != null && hopperSettings != null) bichoRig.Configure(this, hopperSettings, target, path);
@@ -185,6 +191,7 @@ namespace VoxelRacer
                 VoxelRacerBootstrap.CreateObstacleCarVisuals(visualRoot);
                 VoxelVehicleDriveline.Ensure(visualRoot.gameObject);
                 ApplyBlackPaint();
+                if (IsBoss) CacheBossShellExplosionBounds(visualRoot);
             }
             rearRamWobble = VoxelRearRamWobble.Bind(gameObject, visualRoot);
             damageParts = new VoxelVehicleDamageParts(transform);
@@ -205,10 +212,14 @@ namespace VoxelRacer
 
             if (hasBeenRammed)
             {
-                velocity += Physics.gravity * Time.deltaTime;
-                transform.position += velocity * Time.deltaTime;
-                if (velocity.sqrMagnitude > 0.001f)
-                    transform.Rotate(velocity.normalized * 300f * Time.deltaTime, Space.World);
+                if (ramWreckMotion.Active) ramWreckMotion.Advance(transform, ref velocity, Time.deltaTime);
+                else
+                {
+                    velocity += Physics.gravity * Time.deltaTime;
+                    transform.position += velocity * Time.deltaTime;
+                    if (velocity.sqrMagnitude > 0.001f)
+                        transform.Rotate(velocity.normalized * 300f * Time.deltaTime, Space.World);
+                }
                 if (Time.time >= destroyTime)
                     Destroy(gameObject);
                 return;
@@ -269,6 +280,11 @@ namespace VoxelRacer
                 new Vector2(Tuning.collisionHalfWidth, Tuning.collisionHalfLength + spikeReach * .5f);
             bool contactFound=VoxelVehicleCollision.Sweep(previousCollisionRelative + spikeShift,relative + spikeShift,
                 halfSize,out var contact);
+            if (!IsBoss && rearContact.TryRecontact(previousCollisionRelative, relative, out var rearContactPoint))
+            {
+                contactFound = true;
+                contact = rearContactPoint;
+            }
             Vector2 motion = relative - previousCollisionRelative;
             previousCollisionRelative=relative;
             if (contactFound)
@@ -283,6 +299,7 @@ namespace VoxelRacer
                         VoxelVehicleCollision.ImpactDirection(contact,target.transform);
 
                     bool rearImpact = !IsBoss && IsRearImpact(direction);
+                    if (rearImpact && !rearContact.ReadyForAnotherImpact) return;
                     if (rearImpact)
                     {
                         float impactSpeed = currentSpeed + Mathf.Max(0f, motion.y / Mathf.Max(.0001f, Time.deltaTime));
@@ -452,7 +469,7 @@ namespace VoxelRacer
             if(healthBar!=null) healthBar.SetHealth(HealthPercent);
             if (CurrentHealth <= 0f)
                 Explode(hitPoint, impactDirection, awardMissionPoints);
-            if (awardMissionPoints && (hitVoxel != null || hitAttackRig)) VoxelMissionProgress.ReportEnemyVoxelDamage();
+            if (awardMissionPoints && (hitVoxel != null || hitAttackRig)) VoxelMissionProgress.ReportEnemyVoxelDamage(1, this);
         }
 
         /// <summary>
@@ -559,7 +576,7 @@ namespace VoxelRacer
             if(hasBeenRammed) return;
             if (awardMissionPoints)
             {
-                VoxelMissionProgress.ReportEnemyVehicleDestroyed(transform.position, Tuning);
+                VoxelMissionProgress.ReportEnemyVehicleDestroyed(transform.position, Tuning, this);
                 VoxelScorePopup.Show(transform.position + Vector3.up * (Tuning.healthBarHeightOffset + 0.55f),
                     VoxelMissionProgress.GetEnemyVehicleDestroyedPoints(Tuning), VoxelScorePopup.Style.EnemyDestroyed, healthBar: healthBar);
             }
@@ -569,6 +586,12 @@ namespace VoxelRacer
             if(healthBar!=null) healthBar.gameObject.SetActive(false);
             velocity = impactDirection.normalized * Random.Range(Tuning.explosionForwardForceMin, Tuning.explosionForwardForceMax)
                 + Vector3.up * Tuning.explosionUpwardForce;
+            if (ramKillPending)
+            {
+                ramWreckMotion.Begin(target, impactDirection, currentSpeed, ref velocity);
+                ramKillPending = false;
+                if (ramWreckMotion.Active && rearRamWobble != null) rearRamWobble.enabled = false;
+            }
             if (!IsBoss)
                 DamageParts.StripEnemyWreck(hitPoint, Tuning.explosionVoxelCount,
                     voxel => SpawnDebris(voxel, impactDirection, DebrisStyle.Explosion));
@@ -601,12 +624,58 @@ namespace VoxelRacer
 
             hasBeenRammed = true;
             destroyTime = Time.time + Tuning.destroyedLifetime;
+            if (IsBoss) StartBossShellFireSmoke();
             if (IsBoss && bossSettings.detachSpikesOnDestruction && Application.isPlaying)
             {
                 var rig = GetComponentInChildren<VoxelBossSpikeRig>();
                 if (rig != null) rig.DetachOnDestruction(bossSettings, velocity);
             }
             if(IsBoss) Defeated?.Invoke(this);
+        }
+
+        private void CacheBossShellExplosionBounds(Transform visual)
+        {
+            // Capture the intact shell before the entrance shrinks it or combat removes
+            // bodywork. Exclude detached attack rigs from the four shell corners.
+            bool found = false;
+            foreach (var piece in visual.GetComponentsInChildren<MeshRenderer>())
+            {
+                if (piece.GetComponentInParent<VoxelIndestructiblePart>() != null ||
+                    piece.GetComponentInParent<VoxelBichoHopper>() != null) continue;
+                Bounds bounds = piece.localBounds;
+                for (int corner = 0; corner < 8; corner++)
+                {
+                    var offset = Vector3.Scale(bounds.extents, new Vector3(
+                        (corner & 1) == 0 ? -1 : 1, (corner & 2) == 0 ? -1 : 1, (corner & 4) == 0 ? -1 : 1));
+                    Vector3 point = transform.InverseTransformPoint(piece.transform.TransformPoint(bounds.center + offset));
+                    if (!found) { bossShellExplosionBounds = new Bounds(point, Vector3.zero); found = true; }
+                    else bossShellExplosionBounds.Encapsulate(point);
+                }
+            }
+            if (!found) bossShellExplosionBounds = new Bounds(Vector3.up * .8f,
+                new Vector3(bossLaneWidth * 1.8f, 1.6f, bossSettings.bodyCollisionHalfLength * bossVisualScale * 2f));
+        }
+
+        private void StartBossShellFireSmoke()
+        {
+            // Reuse and enlarge the existing persistent centre pair without moving it.
+            GetComponent<VoxelVehicleDamageEffects>()?.BurnUntilDestroyed(1.5f);
+            // Effect-only randomness must not change subsequent gameplay/debris rolls.
+            var random = Random.state;
+            Vector3 centre = bossShellExplosionBounds.center;
+            Vector3 extent = bossShellExplosionBounds.extents * .8f;
+            for (int corner = 0; corner < 4; corner++)
+            {
+                Vector3 localPosition = centre + new Vector3((corner & 1) == 0 ? -extent.x : extent.x,
+                    0f, (corner & 2) == 0 ? -extent.z : extent.z);
+                var origin = new GameObject("Boss Shell Fire Smoke " + corner);
+                origin.transform.SetParent(transform, false);
+                origin.transform.localPosition = localPosition;
+                var effects = origin.AddComponent<VoxelVehicleDamageEffects>();
+                effects.ConfigureExternalHealth(Vector3.zero, 0f, 0f);
+                effects.BurnUntilDestroyed(Random.Range(1f, 1.5f));
+            }
+            Random.state = random;
         }
 
         private void CheckBossBodyDestroyed()
@@ -658,13 +727,16 @@ namespace VoxelRacer
                 VoxelMissionProgress.GetEnemyRamDamagePoints(ramDamage), VoxelScorePopup.Style.RamDamage, healthBar: healthBar);
             if(healthBar!=null) healthBar.SetHealth(HealthPercent);
             if (CurrentHealth <= 0f)
+            {
+                ramKillPending = true;
                 Explode(transform.position - hitDirection * trafficTuning.impactVoxelDamageSurfaceOffset, hitDirection);
+            }
             else if (!stagedSideRam)
             {
                 BeginRamResponse(rearImpact, hitDirection);
                 target.ApplyRamResponse(rearImpact, hitDirection, Tuning);
             }
-            VoxelMissionProgress.ReportEnemyRamDamage(ramDamage);
+            VoxelMissionProgress.ReportEnemyRamDamage(ramDamage, this);
         }
 
         internal int GetRamVoxelLimit(int requested) => IsBoss

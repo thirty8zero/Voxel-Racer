@@ -54,6 +54,7 @@ namespace VoxelRacer
         private float collisionHalfLength = 2.3f;
         private bool hasBeenHit;
         private Vector3 velocity;
+        private VoxelRamWreckMotion ramWreckMotion;
         private float destroyTime;
         private float nextCollisionTime;
         private EndlessVoxelRoad path;
@@ -84,6 +85,7 @@ namespace VoxelRacer
             }
             target = player;
             rearContact = default;
+            ramWreckMotion = default;
             rearImpactSpeed = 0f;
             VoxelMissileTarget.Register(gameObject);
             tuning = value;
@@ -183,10 +185,14 @@ namespace VoxelRacer
                 return;
             }
 
-            velocity += Physics.gravity * Time.deltaTime;
-            transform.position += velocity * Time.deltaTime;
-            if (velocity.sqrMagnitude > 0.001f)
-                transform.Rotate(velocity.normalized * 300f * Time.deltaTime, Space.World);
+            if (ramWreckMotion.Active) ramWreckMotion.Advance(transform, ref velocity, Time.deltaTime);
+            else
+            {
+                velocity += Physics.gravity * Time.deltaTime;
+                transform.position += velocity * Time.deltaTime;
+                if (velocity.sqrMagnitude > 0.001f)
+                    transform.Rotate(velocity.normalized * 300f * Time.deltaTime, Space.World);
+            }
             if (Time.time >= destroyTime)
                 Destroy(gameObject);
         }
@@ -277,6 +283,11 @@ namespace VoxelRacer
             VoxelDestructionExplosion.Play(transform.position + Vector3.up * 0.8f,
                 EnemyTuning != null ? EnemyTuning.explosionEffectScale : 1f);
             velocity = hitDirection * tuning.launchForce + Vector3.up * tuning.launchUpwardForce;
+            if (IsEnemyTraffic)
+            {
+                ramWreckMotion.Begin(target, hitDirection, travelsWithPlayer ? travelSpeed : 0f, ref velocity);
+                if (ramWreckMotion.Active && rearRamWobble != null) rearRamWobble.enabled = false;
+            }
             if (rearContact.Active)
             {
                 Vector3 forward = path != null ? path.Evaluate(trackDistance).forward : Vector3.forward;
@@ -380,7 +391,7 @@ namespace VoxelRacer
 
         private void ReportVoxelDamage(int count)
         {
-            if (IsEnemyTraffic) VoxelMissionProgress.ReportEnemyVoxelDamage(count);
+            if (IsEnemyTraffic) VoxelMissionProgress.ReportEnemyVoxelDamage(count, this);
             else VoxelMissionProgress.ReportCivilianVoxelDamage(count);
         }
         private void ReportVoxelDestroyed(int count, Vector3 position)
@@ -393,7 +404,7 @@ namespace VoxelRacer
             CurrentHealth = 0;
             if (award)
             {
-                if (IsEnemyTraffic) VoxelMissionProgress.ReportEnemyVehicleDestroyed(transform.position, EnemyTuning);
+                if (IsEnemyTraffic) VoxelMissionProgress.ReportEnemyVehicleDestroyed(transform.position, EnemyTuning, this);
                 else VoxelMissionProgress.ReportCivilianVehicleDestroyed(transform.position);
             }
             Defeated?.Invoke(this);

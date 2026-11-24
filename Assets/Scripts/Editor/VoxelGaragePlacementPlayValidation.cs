@@ -95,7 +95,7 @@ namespace VoxelRacer.Editor
                 VoxelGunUpgradeState.BeginNewRun(); VoxelArmorUpgradeState.BeginNewRun(); VoxelMissileUpgradeState.BeginNewRun();
                 VoxelPerformanceWheelUpgradeState.BeginNewRun(); VoxelWheelSpikeUpgradeState.BeginNewRun();
                 VoxelBoostUpgradeState.BeginNewRun(); VoxelEngineUpgradeState.BeginNewRun(); VoxelPloughUpgradeState.BeginNewRun();
-                VoxelCurrencyState.Reset(); VoxelCurrencyState.Add(100000);
+                VoxelCurrencyState.Reset(); VoxelCurrencyState.Add(1000000);
                 savedTimeScale = Time.timeScale;
                 menu = Object.FindFirstObjectByType<VoxelMainMenuController>();
                 if (menu == null)

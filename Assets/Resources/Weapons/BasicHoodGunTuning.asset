@@ -17,7 +17,7 @@ MonoBehaviour:
   visualPrefab: {fileID: 0}
   compatibleCarPrefab: {fileID: 0}
   upgradeLevel: 1
-  purchasePrice: 50
+  purchasePrice: 500
   maximumPurchases: 2
   shotsPerSecond: 20
   bulletsPerShot: 2

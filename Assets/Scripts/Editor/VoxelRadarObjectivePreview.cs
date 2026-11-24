@@ -6,6 +6,7 @@ namespace VoxelRacer.Editor
     public sealed class VoxelRadarObjectivePreview : EditorWindow
     {
         private bool destroyed;
+        private float destroyedAt;
 
         [MenuItem("Tools/Voxel Racer/Radar Objective Preview %&r")]
         private static void Open()
@@ -19,10 +20,14 @@ namespace VoxelRacer.Editor
         private void OnGUI()
         {
             EditorGUI.DrawRect(new Rect(0, 0, position.width, position.height), new Color(.12f, .15f, .18f));
-            VoxelRadarObjectiveHud.Draw(VoxelRadarObjectiveHud.Area(position.width), 1f, destroyed, 1f);
+            VoxelRadarObjectiveHud.Draw(VoxelRadarObjectiveHud.Area(position.width), 1f, destroyed,
+                (float)EditorApplication.timeSinceStartup - destroyedAt);
             GUILayout.Space(185);
-            destroyed = GUILayout.Toggle(destroyed, "Radar destroyed", GUILayout.Width(180));
-            GUILayout.Label("Shared runtime HUD renderer — explosion persists until the boss arrives.", EditorStyles.miniLabel);
+            bool nextDestroyed = GUILayout.Toggle(destroyed, "Radar destroyed", GUILayout.Width(180));
+            if (nextDestroyed && !destroyed) destroyedAt = (float)EditorApplication.timeSinceStartup;
+            destroyed = nextDestroyed;
+            GUILayout.Label("Acquired stays in the panel; the larger download below loops its dots until the boss intro.", EditorStyles.miniLabel);
+            if (destroyed) Repaint();
         }
     }
 }

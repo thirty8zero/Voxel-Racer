@@ -86,7 +86,7 @@ namespace VoxelRacer
                 float requested = VoxelPloughUpgradeState.ImpactDamage(VoxelWheelSpikeUpgradeState.CalculateRamDamage(
                     Tuning.playerRamDamage, rear), target.transform, direction) * target.BoostRamDamageMultiplier;
                 float applied = hopper.TakeDamage(requested, hopper.transform.position, direction, false);
-                if (applied > 0) VoxelMissionProgress.ReportEnemyRamDamage(applied);
+                if (applied > 0) VoxelMissionProgress.ReportEnemyRamDamage(applied, this);
             }
             // Keep the full-width assembly inside the road: only the player recoils while hoppers remain.
             target.ApplyRamResponse(rear, direction, Tuning);

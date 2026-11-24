@@ -99,7 +99,7 @@ namespace VoxelRacer.Editor
                     mission = root.AddComponent<VoxelMissionProgress>();
                     tuning = ScriptableObject.CreateInstance<VoxelMissionTuning>();
                     tuning.requiredPoints = 2; tuning.enemyVoxelDamagePoints = 1;
-                    tuning.completionCurrencyAward = 5;
+                    tuning.completionCurrencyAward = 50;
                     mission.Configure(tuning);
                     var player = root.AddComponent<VoxelCarController>(); player.enabled = false;
                     var finish = root.AddComponent<VoxelRunFinish>(); finish.enabled = false;

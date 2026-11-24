@@ -59,7 +59,7 @@ namespace VoxelRacer.Editor
             {
                 var definition = VoxelCarSelectionState.GetSelectedOrDefault(); var tuning = VoxelUnderbodyArmorTuning.Load();
                 Check(tuning.Fits(definition), "Choose compatible Spy Car 2 before running the live bootstrap validation.");
-                VoxelCarRunState.BeginNewRun(definition); VoxelCurrencyState.Add(700);
+                VoxelCarRunState.BeginNewRun(definition); VoxelCurrencyState.Add(7000);
                 Check(VoxelUnderbodyArmorUpgradeState.TryPurchase(tuning, definition) && VoxelCurrencyState.Balance == 0, "actual purchase failed");
                 foreach (var go in SceneManager.GetActiveScene().GetRootGameObjects()) go.SetActive(false);
                 var scene = SceneManager.CreateScene("Temporary Underbody Mine Runtime QA"); SceneManager.SetActiveScene(scene);
@@ -102,7 +102,7 @@ namespace VoxelRacer.Editor
                 if (Time.frameCount <= frame) { Check(Time.realtimeSinceStartup - started < 10, "waiting for frame timed out"); return; }
                 foreach (var mine in mines) Detonate(mine, 7);
                 VoxelUnderbodyArmorUpgradeState.BeginNewRun(); Detonate(mines[0], 10);
-                Finish("PASS (Play Mode): actual $700 purchase survives real race bootstrap with one mounted kit; all " + mines.Length +
+                Finish("PASS (Play Mode): actual $7000 purchase survives real race bootstrap with one mounted kit; all " + mines.Length +
                     " authored ordinary/boss mine prefab variants use real Configure/swept detonation/explosion/damage logic; each controlled 10-point mine causes 7 damage while protected, and 10 without ownership; damage settings restored, no double hit; temporary tuning/scene, purchases, cash, run state, RNG, time and background restored.");
             }
             catch (Exception e) { Finish("FAIL: " + e); }

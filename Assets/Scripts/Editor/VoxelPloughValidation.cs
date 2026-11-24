@@ -87,7 +87,7 @@ namespace VoxelRacer.Editor
                 Check(Mounted(placement.Car) == tuning && Mounted(car.gameObject) == bullBar, "Plough preview failed to replace the Bull Bar");
                 confirm.Invoke(shop, null);
                 Check(VoxelPloughUpgradeState.InstalledTuning == tuning && Mounted(car.gameObject) == tuning &&
-                    VoxelCurrencyState.Balance == 123 && button.GetComponent<VoxelGarageUpgradeCard>().State == VoxelGarageUpgradeState.Equipped &&
+                    VoxelCurrencyState.Balance == 1230 && button.GetComponent<VoxelGarageUpgradeCard>().State == VoxelGarageUpgradeState.Equipped &&
                     laterSibling.GetSiblingIndex() == laterSiblingIndex, "Plough replacement purchase or sibling paths failed");
                 Check(!VoxelPloughUpgradeState.TryPurchase(bullBar, definition), "Downgrade allowed");
                 Check(!VoxelPloughUpgradeState.TryPurchase(tuning, definition), "Duplicate purchase allowed");
@@ -116,7 +116,7 @@ namespace VoxelRacer.Editor
                 foreach (var r in baseRenderers) r.enabled = false;
                 Render(preview, "UpgradesOnly", false);
                 RenderBullBar(root.transform, definition, bullBar, tuning, entries);
-                Check(VoxelCurrencyState.Balance == 123 && VoxelPloughUpgradeState.IsPurchased, "Preview changed purchases");
+                Check(VoxelCurrencyState.Balance == 1230 && VoxelPloughUpgradeState.IsPurchased, "Preview changed purchases");
                 VoxelPloughUpgradeState.BeginNewRun();
                 Check(!VoxelPloughUpgradeState.IsPurchased && Mathf.Approximately(VoxelPloughUpgradeState.ImpactDamage(20, car.transform, Vector3.forward), 20), "New run did not reset combat bonus");
                 File.WriteAllText("Temp/Plough/Validation.txt", "PASS: Bull Bar and Plough shop preview, cancellation, exclusive basket, affordability, purchase, replacement and downgrade prevention; compatibility; damage and selected tier persistence; actual enemy/boss collision damage and protection; side/rear exclusions; fractional protection; preview and dashboard discovery; combined fit, both sides, body-hidden and upgrades-only renders; new-run reset.");

@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::VoxelRacer.VoxelMissionTuning
   displayName: Tequila Plains 3
   requiredPoints: 1000
-  completionCurrencyAward: 200
+  completionCurrencyAward: 2000
   crateRewards:
   - source: {fileID: 11400000, guid: a2642cf1b770f304089540f52b9277a3, type: 2}
     chance: 0.4
@@ -22,11 +22,11 @@ MonoBehaviour:
     cashWeight: 1
     timeWeight: 1
     multiplierBonus: 0.5
-    minimumCash: 20
-    maximumCash: 60
+    minimumCash: 200
+    maximumCash: 600
     minimumTimeSeconds: 10
     maximumTimeSeconds: 20
-  repairCostPerPixel: 1
+  repairCostPerPixel: 10
   timeLimitSeconds: 90
   timeBonusCurrencyMultiplier: 1
   maximumTimeMultiplier: 5

@@ -13,7 +13,8 @@ MonoBehaviour:
   m_Name: StarWheelSpikeTuning
   m_EditorClassIdentifier: Assembly-CSharp::VoxelRacer.VoxelWheelSpikeTuning
   displayName: STAR WHEEL SPIKES
+  description: 
   spikePrefab: {fileID: 4132162954569301790, guid: a10a7469ab90eb448a85302606c0a698, type: 3}
-  purchasePrice: 600
+  purchasePrice: 8500
   sideRamDamageBonusPercent: 50
   upgradeLevel: 2

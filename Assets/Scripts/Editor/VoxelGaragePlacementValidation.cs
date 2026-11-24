@@ -26,7 +26,7 @@ namespace VoxelRacer.Editor
             VoxelPerformanceWheelUpgradeState.BeginNewRun(); VoxelWheelSpikeUpgradeState.BeginNewRun();
             VoxelBoostUpgradeState.BeginNewRun(); VoxelEngineUpgradeState.BeginNewRun(); VoxelPloughUpgradeState.BeginNewRun();
             VoxelUnderbodyArmorUpgradeState.BeginNewRun();
-            VoxelCurrencyState.Reset(); VoxelCurrencyState.Add(100000);
+            VoxelCurrencyState.Reset(); VoxelCurrencyState.Add(1000000);
         }
 
         [MenuItem("Tools/Voxel Racer/Validate Garage Upgrade Placement")]
@@ -304,12 +304,12 @@ namespace VoxelRacer.Editor
                 total += Price(kind, shop) * (kind == VoxelGarageUpgradeKind.Armour || kind == VoxelGarageUpgradeKind.Guns || kind == VoxelGarageUpgradeKind.Missiles ? 2 : 1);
 
             AddAll(shop);
-            Check(Placement(shop).Selections.Count == 11 && VoxelCurrencyState.Balance == 100000, "Adding multiple types spent cash or discarded pending parts");
+            Check(Placement(shop).Selections.Count == 11 && VoxelCurrencyState.Balance == 1000000, "Adding multiple types spent cash or discarded pending parts");
             CheckSettingsOverlay(shop, car, missing);
             int trackIndex=VoxelTrackProgressState.CurrentTrackIndex;
             shop.NextRaceButton.onClick.Invoke();
             var warning=root.transform.Find("Repair Upgrade UI/Unfitted Parts Warning").gameObject;
-            Check(warning.activeSelf && Placement(shop).Selections.Count==11 && VoxelCurrencyState.Balance==100000 &&
+            Check(warning.activeSelf && Placement(shop).Selections.Count==11 && VoxelCurrencyState.Balance==1000000 &&
                 VoxelTrackProgressState.CurrentTrackIndex==trackIndex,"Starting with pending parts must warn without altering the cart, cash or mission");
             Check(warning.GetComponentsInChildren<Text>().Any(t=>t.text.Contains("haven't been fitted yet")),"Warning does not explain unfitted parts");
             warning.GetComponentsInChildren<Button>().First(b=>b.name=="Go Back to Upgrades").onClick.Invoke();
@@ -348,7 +348,7 @@ namespace VoxelRacer.Editor
             Call(shop, "BeginUpgradePlacement", VoxelGarageUpgradeKind.Wheels);
             Check(Placement(shop).PendingCount(VoxelGarageUpgradeKind.Wheels) == 1, "Removed replacement tires could not be reselected");
             Call(shop, "CancelUpgradePlacement");
-            Check(VoxelCurrencyState.Balance == 100000 && visibility.All(v => v.Key.enabled == v.Value) && car.RepairableIntegrityVoxels == missing,
+            Check(VoxelCurrencyState.Balance == 1000000 && visibility.All(v => v.Key.enabled == v.Value) && car.RepairableIntegrityVoxels == missing,
                 "Cart cancellation changed cash, visibility or damage");
 
             // Reserve the total rather than allowing the same cash to buy two slots.
@@ -384,7 +384,7 @@ namespace VoxelRacer.Editor
             var tuning = VoxelEngineUpgradeTuning.Load(); int oldPrice = tuning.purchasePrice;
             try { tuning.purchasePrice++; Call(shop, "ConfirmUpgradePurchase"); }
             finally { tuning.purchasePrice = oldPrice; }
-            Check(VoxelCurrencyState.Balance == 100000 && !VoxelWheelSpikeUpgradeState.IsPurchased && !VoxelArmorUpgradeState.IsPurchased && !VoxelEngineUpgradeState.IsPurchased,
+            Check(VoxelCurrencyState.Balance == 1000000 && !VoxelWheelSpikeUpgradeState.IsPurchased && !VoxelArmorUpgradeState.IsPurchased && !VoxelEngineUpgradeState.IsPurchased,
                 "A changed quoted price partially purchased the cart");
 
             Reset(); VoxelCurrencyState.Reset(); VoxelCurrencyState.Add(total); AddAll(shop);

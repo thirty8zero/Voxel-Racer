@@ -52,7 +52,7 @@ namespace VoxelRacer.Editor
                 Check(!tuning.Fits(wrong) && fit.All(e => !e.Fits(wrong)), "incompatible car accepted");
                 VoxelCarRunState.BeginNewRun(definition);
                 Check(!VoxelArmorUpgradeState.TryPurchase(tuning, definition, VoxelArmorSide.Left), "unaffordable purchase succeeded");
-                VoxelCurrencyState.Add(10000);
+                VoxelCurrencyState.Add(100000);
                 var car = NewCar(scene, definition);
                 var body = car.GetComponentsInChildren<MeshRenderer>().First(r => r.GetComponentInParent<VoxelIndestructiblePart>() == null);
                 body.gameObject.SetActive(false); int baseCount = car.TotalIntegrityVoxels;

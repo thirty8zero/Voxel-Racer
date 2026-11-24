@@ -20,7 +20,7 @@ namespace VoxelRacer.Editor
             {
                 tuning.timeBonusCurrencyMultiplier = 1;
                 tuning.requiredPoints = 100000;
-                tuning.completionCurrencyAward = 100;
+                tuning.completionCurrencyAward = 1000;
                 tuning.timeLimitSeconds = 120;
                 var mission = root.AddComponent<VoxelMissionProgress>();
                 typeof(VoxelMissionProgress).GetField("<Active>k__BackingField", BindingFlags.Static | BindingFlags.NonPublic).SetValue(null, mission);
@@ -84,15 +84,15 @@ namespace VoxelRacer.Editor
                 mission.AdvanceBonusClock(3.25f);
                 Equal(mission.EffectiveTimeBonusMultiplier, 4.7f, "Hitch catches up three decay ticks");
                 Equal(mission.Breakdown.Total(VoxelMissionBreakdown.Group.MultiplierLost), 1.25f, "Breakdown records actual penalties and decay");
-                mission.AddBonusCash(30);
+                mission.AddBonusCash(300);
                 VoxelMissionProgress.ReportEnemyVoxelDamage(100000);
                 Equal(mission.RemainingTimeMultiplierBonus, 0, "Late finish has no remaining-time bonus");
-                Equal(mission.TotalCurrencyEarned, 500, "Late finish pays surviving multiplier plus cash");
-                Equal(VoxelCurrencyState.Balance, cash + 500, "Late cash credited once");
+                Equal(mission.TotalCurrencyEarned, 5000, "Late finish pays surviving multiplier plus cash");
+                Equal(VoxelCurrencyState.Balance, cash + 5000, "Late cash credited once");
                 VoxelMissionProgress.ReportEnemyVehicleDestroyed();
                 mission.AdvanceBonusClock(100);
                 Equal(mission.EffectiveTimeBonusMultiplier, 4.7f, "Completion freezes decay");
-                Equal(VoxelCurrencyState.Balance, cash + 500, "Duplicate finish blocked");
+                Equal(VoxelCurrencyState.Balance, cash + 5000, "Duplicate finish blocked");
 
                 mission.Configure(tuning);
                 VoxelMissionProgress.ReportEnemyVoxelDestroyed(9, Vector3.zero);
@@ -103,14 +103,14 @@ namespace VoxelRacer.Editor
                 Equal(mission.BonusCashEarned, 0, "New mission resets cash");
                 tuning.requiredPoints = tuning.enemyVehicleDestroyedPoints;
                 mission.AddMultiplierBonus(1);
-                mission.AddBonusCash(40);
+                mission.AddBonusCash(400);
                 VoxelMissionProgress.ReportEnemyVehicleDestroyed();
                 Equal(mission.RemainingTimeBonusSeconds, 120, "All remaining seconds captured");
                 Equal(mission.RemainingTimeMultiplierBonus, 1.2f, "Each remaining second adds .01");
                 Equal(mission.EffectiveTimeBonusMultiplier, 2.25f, "Final action included in banked mission multiplier");
                 Equal(mission.FinalRewardMultiplier, 3.45f, "Remaining time included only in payout multiplier");
                 Equal((float)typeof(VoxelMissionProgress).GetField("displayedMultiplierBonus", flags).GetValue(mission), 2.25f, "Time bonus changed the original HUD");
-                Equal(mission.TotalCurrencyEarned, 385, "100*3.45 + 40 cash");
+                Equal(mission.TotalCurrencyEarned, 3850, "1000*3.45 + 400 cash");
                 Equal(mission.Breakdown.Total(VoxelMissionBreakdown.Group.MultiplierGained), 2.45f, "Time bonus included in breakdown");
 
                 mission.Configure(tuning);
@@ -118,7 +118,7 @@ namespace VoxelRacer.Editor
                 mission.AdvanceBonusClock(120);
                 tuning.requiredPoints = 1;
                 VoxelMissionProgress.ReportEnemyVoxelDamage();
-                Equal(mission.TotalCurrencyEarned, 100, "Late minimum multiplier pays base reward");
+                Equal(mission.TotalCurrencyEarned, 1000, "Late minimum multiplier pays base reward");
 
                 tuning.timeBonusCurrencyMultiplier = .2f;
                 mission.Configure(tuning);
@@ -151,7 +151,7 @@ namespace VoxelRacer.Editor
                 Equal(mission.EffectiveTimeBonusMultiplier, 5, "Time bonus preserves live multiplier cap/HUD");
                 Equal(mission.FinalRewardMultiplier, 5.31f, "Time bonus is added beyond live cap for payout");
                 Equal((float)typeof(VoxelMissionProgress).GetField("displayedMultiplierBonus", flags).GetValue(mission), 5, "Capped HUD changed at completion");
-                Equal(mission.TotalCurrencyEarned, 531, "Capped multiplier still earns early-finish bonus");
+                Equal(mission.TotalCurrencyEarned, 5310, "Capped multiplier still earns early-finish bonus");
                 int completedBalance = VoxelCurrencyState.Balance;
                 VoxelMissionProgress.ReportEnemyVoxelDamage();
                 Equal(VoxelCurrencyState.Balance, completedBalance, "Time bonus credited once");

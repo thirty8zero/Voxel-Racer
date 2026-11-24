@@ -63,11 +63,13 @@ namespace VoxelRacer.Editor
                 foreach (string name in new[] { "BlackInterceptorTuning", "BI_MineLayerTuning", "PsychoBugEnemyTuning" })
                 foreach (float dt in new[] { 1f / 30f, 1f / 60f, 1f / 120f, .25f })
                 foreach (bool playerFirst in new[] { true, false }) CheckEnemy(name, dt, playerFirst);
+                foreach (string name in new[] { "BlackInterceptorTuning", "BI_MineLayerTuning", "PsychoBugEnemyTuning" })
+                    CheckCatchAgain(name);
                 CheckBlockedBug();
                 if (playMode) { CheckWreck(false); CheckWreck(true); }
                 Directory.CreateDirectory("Temp/RearRam");
                 File.WriteAllText("Temp/RearRam/" + (playMode ? "PlayValidation.txt" : "Validation.txt"),
-                    "PASS (" + (playMode ? "Play Mode" : "Edit Mode") + " controlled simulation): real rear-impact handlers for Black Interceptor, mine layer and Psycho Bug; swept crossing including boost/recoil offsets; forward bounce; body separation throughout continued boost motion at 30/60/120 FPS and a 250ms long frame in both Update orders; no duplicate damage during contact; lane-change release. " +
+                    "PASS (" + (playMode ? "Play Mode" : "Edit Mode") + " controlled simulation): real rear-impact handlers for Black Interceptor, mine layer and Psycho Bug; swept crossing including boost/recoil offsets; forward bounce; body separation throughout continued boost motion at 30/60/120 FPS and a 250ms long frame in both Update orders; no duplicate damage during contact; lane-change release; three fresh rear hits after short/long pull-aways and catches, respecting cooldown without damage during continuous contact. " +
                     (playMode ? "Active boost damage multiplier, 50% faster recovery with synchronized counter-steering, captured timing after boost expiry, ordinary restart timing, lethal enemy and civilian wreck momentum/separation also passed. " : "Ordinary recovery timing and synchronized counter-steering also passed. ") + "Temporary objects/tuning, scene and RNG restored.");
                 Debug.Log("PASS rear ram separation and bounce.");
             }
@@ -176,6 +178,57 @@ namespace VoxelRacer.Editor
                 Check(Body(f.Player.transform).max.z + .1f <= Body(go.transform).min.z, "Rear-hit wreck intersects player body");
             }
             finally { Release(go); Object.DestroyImmediate(go); Object.DestroyImmediate(tuning); Object.DestroyImmediate(boostTuning); }
+        }
+
+        private static void CheckCatchAgain(string asset)
+        {
+            using var f = new VoxelPsychoBugValidation.Fixture();
+            var tuning = Object.Instantiate(Resources.Load<VoxelEnemyVehicleTuning>("EnemyVehicles/" + asset));
+            var go = new GameObject("Rear ram catch again " + asset); go.transform.SetParent(f.Root.transform, false);
+            var enemy = go.AddComponent<VoxelEnemyCar>(); enemy.enabled = false;
+            try
+            {
+                tuning.vehicleHealth = 1000; tuning.playerRamDamage = 5;
+                tuning.playerDamageVoxelsMin = tuning.playerDamageVoxelsMax = 0;
+                f.Traffic.obstacleDamageVoxelsMin = f.Traffic.obstacleDamageVoxelsMax = 0;
+                Property(f.Player, "CurrentSpeed", 35f);
+                enemy.Configure(f.Player, f.Traffic, tuning, f.Road, f.Player.CollisionTrackPosition.y + 2f, 0f);
+                Call(enemy, "CheckVehicleContact"); Call(enemy, "ResolveRearContact");
+                Check(Mathf.Approximately(enemy.CurrentHealth, 995f), asset + ": initial rear hit failed");
+                float expectedHealth = enemy.CurrentHealth;
+                foreach (float pullAway in new[] { .75f, 5f, .75f })
+                {
+                    float clearance = enemy.TrackDistance - f.Player.CollisionTrackPosition.y;
+                    // A real recovery can open less than the guard's former 3m release distance.
+                    Place(clearance + pullAway); Call(enemy, "CheckVehicleContact"); Call(enemy, "ResolveRearContact");
+                    Set(enemy, "nextCollisionTime", Time.time + 10f);
+                    Place(clearance - .05f); Call(enemy, "CheckVehicleContact"); Call(enemy, "ResolveRearContact");
+                    Check(enemy.CurrentHealth == expectedHealth, asset + ": returning contact bypassed cooldown");
+                    Set(enemy, "nextCollisionTime", Time.time - 1f);
+                    Place(clearance - .05f); Call(enemy, "CheckVehicleContact"); Call(enemy, "ResolveRearContact");
+                    expectedHealth -= 5f;
+                    object guard = typeof(VoxelEnemyCar).GetField("rearContact", Private).GetValue(enemy);
+                    Check(Mathf.Approximately(enemy.CurrentHealth, expectedHealth), asset + ": caught enemy remained pinned without a fresh ram" +
+                        ", pullAway=" + pullAway + ", health=" + enemy.CurrentHealth + ", expected=" + expectedHealth +
+                        ", gap=" + (enemy.TrackDistance - f.Player.CollisionTrackPosition.y) + ", sampleClearance=" + clearance +
+                        ", guardClearance=" + guard.GetType().GetField("clearance", Private).GetValue(guard) +
+                        ", active=" + guard.GetType().GetProperty("Active").GetValue(guard) +
+                        ", separated=" + guard.GetType().GetField("separated", Private).GetValue(guard) + ", scale=" + Time.timeScale);
+                    for (int held = 0; held < 4; held++)
+                    {
+                        Set(enemy, "nextCollisionTime", Time.time - 1f);
+                        Place(clearance - .1f); Call(enemy, "CheckVehicleContact"); Call(enemy, "ResolveRearContact");
+                        Check(enemy.CurrentHealth == expectedHealth, asset + ": sustained contact repeated damage without separation");
+                    }
+                }
+                void Place(float gap)
+                {
+                    float recoil = (float)typeof(VoxelEnemyCar).GetField("rearRamForwardOffset", Private).GetValue(enemy);
+                    Set(enemy, "trackDistance", f.Player.CollisionTrackPosition.y + gap - recoil);
+                    Call(enemy, "ApplyTrackPose");
+                }
+            }
+            finally { Release(go); Object.DestroyImmediate(go); Object.DestroyImmediate(tuning); }
         }
 
         private static void CheckBlockedBug()

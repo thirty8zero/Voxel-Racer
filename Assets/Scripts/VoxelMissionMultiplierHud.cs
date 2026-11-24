@@ -17,7 +17,7 @@ namespace VoxelRacer
             bool expired = !TimeBonusAvailable;
             bool urgent = !IsComplete && !expired && RemainingTime <= Tuning.bonusWarningSeconds;
             Color tone = IsComplete ? GainColour : expired || urgent ? LossColour : new Color(1f, .76f, .24f);
-            int extra = Mathf.Max(0, Mathf.RoundToInt(Tuning.completionCurrencyAward * EffectiveTimeBonusMultiplier) - Tuning.completionCurrencyAward);
+            int extra = Mathf.Max(0, VoxelCurrencyState.MultiplyAndRound(Tuning.completionCurrencyAward, EffectiveTimeBonusMultiplier) - Tuning.completionCurrencyAward);
             string status = IsComplete ? "BANKED" : expired ? (EffectiveTimeBonusMultiplier > 1f ? "DECAYING" : "MINIMUM") : "AT RISK";
             float pulse = Mathf.Clamp01((multiplierPulseUntil - Time.unscaledTime) / .32f);
             cluster.SetReadout(displayedMultiplierBonus, extra, status, tone, lastMultiplierWasNegative ? LossColour : GainColour, pulse);

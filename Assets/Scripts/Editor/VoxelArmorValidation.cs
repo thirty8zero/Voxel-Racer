@@ -135,7 +135,7 @@ namespace VoxelRacer.Editor
             Check(!VoxelArmorUpgradeState.TryPurchase(tuning, definition, first), "unaffordable purchase succeeded");
             Check(VoxelCurrencyState.Balance == tuning.panelPurchasePrice - 1,
                 "failed panel purchase charged cash");
-            VoxelCurrencyState.Add(1);
+            VoxelCurrencyState.Add(10);
             Check(VoxelArmorUpgradeState.TryPurchase(tuning, definition, first), "first panel purchase failed");
             Check(VoxelArmorUpgradeState.IsPurchasedFor(first) &&
                 !VoxelArmorUpgradeState.IsPurchasedFor(second), "first panel ownership incorrect");

@@ -57,9 +57,9 @@ namespace VoxelRacer.Editor
                 Check(dashboard.Category == "Armour" && dashboard.Price == 700 && dashboard.Description.Contains("30"), "dashboard metadata");
 
                 VoxelCarRunState.BeginNewRun(definition);
-                VoxelCurrencyState.Add(699);
+                VoxelCurrencyState.Add(6990);
                 Check(!VoxelUnderbodyArmorUpgradeState.TryPurchase(tuning, definition), "unaffordable purchase succeeded");
-                VoxelCurrencyState.Add(301);
+                VoxelCurrencyState.Add(3010);
                 var car = NewCar(scene, definition, false); int integrity = car.TotalIntegrityVoxels;
                 var body = car.GetComponentsInChildren<MeshRenderer>().First(r => r.GetComponentInParent<VoxelIndestructiblePart>() == null);
                 body.gameObject.SetActive(false);
@@ -73,14 +73,14 @@ namespace VoxelRacer.Editor
                 var action = VoxelGarageUpgradeDockValidation.RevealUpgradeCard(shop.GetComponentsInChildren<Button>(true).Single(b => b.name == "Underbody Armor Purchase Button"));
                 Check(action.interactable, "shop card unavailable");
                 action.onClick.Invoke();
-                Check(!VoxelUnderbodyArmorUpgradeState.IsPurchased && VoxelCurrencyState.Balance == 1000 && car.transform.Find(VoxelUnderbodyArmorUpgradeState.InstanceName) == null,
+                Check(!VoxelUnderbodyArmorUpgradeState.IsPurchased && VoxelCurrencyState.Balance == 10000 && car.transform.Find(VoxelUnderbodyArmorUpgradeState.InstanceName) == null,
                     "preview purchased or edited the original car");
                 Call(shop, "CancelUpgradePlacement"); Check(!body.gameObject.activeSelf && car.TotalIntegrityVoxels == integrity, "cancel healed body or changed integrity");
                 Call(shop, "BeginUpgradePlacement", VoxelGarageUpgradeKind.UnderbodyArmour); Call(shop, "ConfirmUpgradePurchase");
-                Check(VoxelUnderbodyArmorUpgradeState.IsPurchased && VoxelCurrencyState.Balance == 300 && car.TotalIntegrityVoxels == integrity && !body.gameObject.activeSelf,
+                Check(VoxelUnderbodyArmorUpgradeState.IsPurchased && VoxelCurrencyState.Balance == 3000 && car.TotalIntegrityVoxels == integrity && !body.gameObject.activeSelf,
                     "confirmed purchase price/ownership/body preservation");
                 Check(paths.All(p => SiblingPath(car.transform, p.Key.transform) == p.Value), "mount shifted existing damage paths");
-                Call(shop, "ConfirmUpgradePurchase"); Check(!VoxelUnderbodyArmorUpgradeState.TryPurchase(tuning, definition) && VoxelCurrencyState.Balance == 300, "duplicate charge");
+                Call(shop, "ConfirmUpgradePurchase"); Check(!VoxelUnderbodyArmorUpgradeState.TryPurchase(tuning, definition) && VoxelCurrencyState.Balance == 3000, "duplicate charge");
                 VoxelUnderbodyArmorUpgradeState.ApplyTo(car.transform, definition);
                 Check(car.GetComponentsInChildren<VoxelUnderbodyArmorMount>(true).Length == 1, "repeat apply duplicated kit");
                 VoxelCarRunState.Capture(car, definition);
@@ -107,7 +107,7 @@ namespace VoxelRacer.Editor
                 Render(model, "KitOnly", new Vector3(3.2f, -4.5f, 3.5f), new Vector3(0, .18f, 0), 2.6f);
                 VoxelCarRunState.BeginNewRun(definition); Check(!VoxelUnderbodyArmorUpgradeState.IsPurchased, "new run retained upgrade");
                 Check(EditorJsonUtility.ToJson(tuning) == beforeTuning, "validation edited source tuning");
-                File.WriteAllText(Output + "/Validation.txt", "PASS: $700 / 30% mine-only reduction; four real perforated plates, eight chassis contacts, low-profile bounds; " + mesh.triangles.Length / 3 +
+                File.WriteAllText(Output + "/Validation.txt", "PASS: $7000 / 30% mine-only reduction; four real perforated plates, eight chassis contacts, low-profile bounds; " + mesh.triangles.Length / 3 +
                     " triangles / one renderer / three materials / no colliders or extra integrity; fit provider/dashboard/Odin tuning; actual shop preview/cancel/confirm, affordability/duplicate prevention and category/all-card inclusion; stable damage paths, repeat mounting, stage persistence/reset and normal body repair; all authored mine damage ranges, small-hit fractional carry/cooldown, unchanged non-mine damage and disabled/missing/unowned mounts; both-side normal/low/underside/combined/body-hidden/kit-only renders. Source tuning and run/RNG state restored.");
                 Debug.Log(File.ReadAllText(Output + "/Validation.txt"));
             }

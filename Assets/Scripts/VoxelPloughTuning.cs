@@ -12,7 +12,7 @@ namespace VoxelRacer
         public GameObject compatibleCarPrefab;
         [Min(1), Tooltip("A higher level replaces the lower-level front ram in the same slot.")]
         public int upgradeLevel = 2;
-        [Min(0)] public int purchasePrice = 300;
+        [Min(0)] public int purchasePrice = 3000;
         [Min(0)] public float impactDamageBonusPercent = 25f;
         [Range(0, 100)] public float playerDamageReductionPercent = 25f;
         public Vector3 mountPosition = new Vector3(0, .16f, 2.95f);

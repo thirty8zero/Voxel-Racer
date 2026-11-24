@@ -90,7 +90,7 @@ namespace VoxelRacer.Editor
             typeof(VoxelTrackProgressState).GetField("currentTrackIndex", Static).SetValue(null, skippedIndex);
             nextIndex = VoxelTrackProgressState.NextTrackIndex;
             VoxelCarRunState.BeginNewRun(VoxelCarSelectionState.GetSelectedOrDefault());
-            VoxelCurrencyState.Add(100000);
+            VoxelCurrencyState.Add(1000000);
             Check(VoxelGunUpgradeState.TryPurchase(VoxelGunUpgradeState.LongGunTuning, 1), "QA gun purchase failed.");
             if (testCase == 0)
             {
@@ -101,7 +101,7 @@ namespace VoxelRacer.Editor
             }
             expectedLeftGun = null;
             expectedRightGun = VoxelGunUpgradeState.LongGunTuning;
-            VoxelCurrencyState.Reset(); VoxelCurrencyState.Add(222); wallet = VoxelCurrencyState.Balance;
+            VoxelCurrencyState.Reset(); VoxelCurrencyState.Add(2220); wallet = VoxelCurrencyState.Balance;
             Time.timeScale = .65f; AudioListener.pause = testCase == 1;
             Load(VoxelTrackProgressState.CurrentTrack.raceSceneName);
             phase = 1;

@@ -66,7 +66,7 @@ namespace VoxelRacer.Editor
             RenderTexture target=null;Texture2D image=null,background=null;var previousTarget=RenderTexture.active;
             try
             {
-                tuning.completionCurrencyAward=200;tuning.timeLimitSeconds=100;tuning.timeBonusCurrencyMultiplier=1;
+                tuning.completionCurrencyAward=2000;tuning.timeLimitSeconds=100;tuning.timeBonusCurrencyMultiplier=1;
                 tuning.maximumTimeMultiplier=5;
                 var mission=root.AddComponent<VoxelMissionProgress>();mission.Configure(tuning);
                 mission.AdvanceBonusClock(65);mission.AddMultiplierBonus(3.2f);
@@ -87,7 +87,7 @@ namespace VoxelRacer.Editor
                     var fit = art.GetComponent<AspectRatioFitter>();
                     fit.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent; fit.aspectRatio = background.width / (float)background.height;
                 }
-                Check(MultiplierSummary(ui).Contains("MISSION MULTIPLIER 4.20x") && mission.TotalCurrencyEarned==910,"Example reward values differ from reference");
+                Check(MultiplierSummary(ui).Contains("MISSION MULTIPLIER 4.20x") && mission.TotalCurrencyEarned==9100,"Example reward values differ from reference");
                 var cameraObject=new GameObject("Reward Preview Camera");cameraObject.transform.SetParent(root.transform,false);
                 var camera=cameraObject.AddComponent<Camera>();camera.enabled=false;camera.scene=scene;
                 camera.overrideSceneCullingMask=UnityEditor.SceneManagement.EditorSceneManager.GetSceneCullingMask(scene);
@@ -173,16 +173,16 @@ namespace VoxelRacer.Editor
                 }
                 mission.AdvanceBonusClock(70);
                 mission.AddMultiplierBonus(1);
-                mission.AddBonusCash(40);
+                mission.AddBonusCash(400);
                 VoxelMissionProgress.ReportEnemyVoxelDamage(10000);
-                Check(mission.TotalCurrencyEarned==270,"Remaining-time payout missing from rewards");
+                Check(mission.TotalCurrencyEarned==2700,"Remaining-time payout missing from rewards");
                 var ui=root.AddComponent<VoxelPostRaceContinue>();ui.missionProgress=mission;
                 typeof(VoxelPostRaceContinue).GetMethod("BuildRewardSequence",Flags).Invoke(ui,null);
                 var bonus=MultiplierSummary(ui);
-                Check(bonus.Contains("MISSION MULTIPLIER 2.00x") && bonus.Contains("FINAL MULTIPLIER 2.30x") && bonus.Contains("+$130") && bonus.Contains("+0.30x") && !bonus.Contains("SEC LEFT"),"Results must separate original multiplier, time bonus and final multiplier");
+                Check(bonus.Contains("MISSION MULTIPLIER 2.00x") && bonus.Contains("FINAL MULTIPLIER 2.30x") && bonus.Contains("+$1300") && bonus.Contains("+0.30x") && !bonus.Contains("SEC LEFT"),"Results must separate original multiplier, time bonus and final multiplier");
                 Check(Mathf.Approximately(mission.EffectiveTimeBonusMultiplier,2),"Results time bonus changed original multiplier");
                 Check(!root.GetComponentsInChildren<Button>(true).Any(b=>b.name=="Group 5"),"Empty crate group visible");
-                mission.Breakdown.Add(VoxelMissionBreakdown.Group.CrateRewards,"$30 cash",1);
+                mission.Breakdown.Add(VoxelMissionBreakdown.Group.CrateRewards,"$300 cash",1);
                 mission.Breakdown.Add(VoxelMissionBreakdown.Group.CrateRewards,"+15s time (applied 15s)",1);
                 mission.Breakdown.Add(VoxelMissionBreakdown.Group.CrateRewards,"+0.10x multiplier (applied 0.00x)",1);
                 root.GetComponentsInChildren<Button>(true).First(b=>b.name=="Show Breakdown").onClick.Invoke();

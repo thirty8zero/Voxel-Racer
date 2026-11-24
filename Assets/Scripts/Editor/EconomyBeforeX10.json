@@ -1,0 +1,424 @@
+{
+  "records": [
+    {
+      "path": "Assets/Resources/Weapons/MissileWeaponTuning.asset",
+      "field": "purchasePrice",
+      "occurrence": 0,
+      "value": 800.0
+    },
+    {
+      "path": "Assets/Resources/Weapons/MinigunTuning.asset",
+      "field": "purchasePrice",
+      "occurrence": 0,
+      "value": 1200.0
+    },
+    {
+      "path": "Assets/Resources/Weapons/LongBarrelHoodGunTuning.asset",
+      "field": "purchasePrice",
+      "occurrence": 0,
+      "value": 500.0
+    },
+    {
+      "path": "Assets/Resources/Weapons/BasicHoodGunTuning.asset",
+      "field": "purchasePrice",
+      "occurrence": 0,
+      "value": 50.0
+    },
+    {
+      "path": "Assets/Resources/Upgrades/WheelSpikeTuning.asset",
+      "field": "purchasePrice",
+      "occurrence": 0,
+      "value": 200.0
+    },
+    {
+      "path": "Assets/Resources/Upgrades/V6EngineUpgradeTuning.asset",
+      "field": "purchasePrice",
+      "occurrence": 0,
+      "value": 1500.0
+    },
+    {
+      "path": "Assets/Resources/Upgrades/UnderbodyArmorTuning.asset",
+      "field": "purchasePrice",
+      "occurrence": 0,
+      "value": 700.0
+    },
+    {
+      "path": "Assets/Resources/Upgrades/StarWheelSpikeTuning.asset",
+      "field": "purchasePrice",
+      "occurrence": 0,
+      "value": 600.0
+    },
+    {
+      "path": "Assets/Resources/Upgrades/PloughTuning.asset",
+      "field": "purchasePrice",
+      "occurrence": 0,
+      "value": 300.0
+    },
+    {
+      "path": "Assets/Resources/Upgrades/PerformanceWheelTuning.asset",
+      "field": "purchasePrice",
+      "occurrence": 0,
+      "value": 250.0
+    },
+    {
+      "path": "Assets/Resources/Upgrades/GoldTrackWheelTuning.asset",
+      "field": "purchasePrice",
+      "occurrence": 0,
+      "value": 750.0
+    },
+    {
+      "path": "Assets/Resources/Upgrades/BullBarTuning.asset",
+      "field": "purchasePrice",
+      "occurrence": 0,
+      "value": 150.0
+    },
+    {
+      "path": "Assets/Resources/Tracks/TrackBoss02.asset",
+      "field": "completionCurrencyAward",
+      "occurrence": 0,
+      "value": 750.0
+    },
+    {
+      "path": "Assets/Resources/Tracks/TrackBoss02.asset",
+      "field": "minimumCash",
+      "occurrence": 0,
+      "value": 10.0
+    },
+    {
+      "path": "Assets/Resources/Tracks/TrackBoss02.asset",
+      "field": "maximumCash",
+      "occurrence": 0,
+      "value": 50.0
+    },
+    {
+      "path": "Assets/Resources/Tracks/TrackBoss02.asset",
+      "field": "repairCostPerPixel",
+      "occurrence": 0,
+      "value": 2.0
+    },
+    {
+      "path": "Assets/Resources/Tracks/TrackBoss01.asset",
+      "field": "completionCurrencyAward",
+      "occurrence": 0,
+      "value": 750.0
+    },
+    {
+      "path": "Assets/Resources/Tracks/TrackBoss01.asset",
+      "field": "minimumCash",
+      "occurrence": 0,
+      "value": 10.0
+    },
+    {
+      "path": "Assets/Resources/Tracks/TrackBoss01.asset",
+      "field": "maximumCash",
+      "occurrence": 0,
+      "value": 50.0
+    },
+    {
+      "path": "Assets/Resources/Tracks/TrackBoss01.asset",
+      "field": "repairCostPerPixel",
+      "occurrence": 0,
+      "value": 2.0
+    },
+    {
+      "path": "Assets/Resources/DestructionRewards.asset",
+      "field": "minimumCash",
+      "occurrence": 0,
+      "value": 10.0
+    },
+    {
+      "path": "Assets/Resources/DestructionRewards.asset",
+      "field": "maximumCash",
+      "occurrence": 0,
+      "value": 50.0
+    },
+    {
+      "path": "Assets/Resources/Missions/MissionTuning D9.asset",
+      "field": "completionCurrencyAward",
+      "occurrence": 0,
+      "value": 500.0
+    },
+    {
+      "path": "Assets/Resources/Missions/MissionTuning D9.asset",
+      "field": "minimumCash",
+      "occurrence": 0,
+      "value": 20.0
+    },
+    {
+      "path": "Assets/Resources/Missions/MissionTuning D9.asset",
+      "field": "maximumCash",
+      "occurrence": 0,
+      "value": 80.0
+    },
+    {
+      "path": "Assets/Resources/Missions/MissionTuning D9.asset",
+      "field": "repairCostPerPixel",
+      "occurrence": 0,
+      "value": 2.0
+    },
+    {
+      "path": "Assets/Resources/Missions/MissionTuning D8.asset",
+      "field": "completionCurrencyAward",
+      "occurrence": 0,
+      "value": 400.0
+    },
+    {
+      "path": "Assets/Resources/Missions/MissionTuning D8.asset",
+      "field": "minimumCash",
+      "occurrence": 0,
+      "value": 20.0
+    },
+    {
+      "path": "Assets/Resources/Missions/MissionTuning D8.asset",
+      "field": "maximumCash",
+      "occurrence": 0,
+      "value": 80.0
+    },
+    {
+      "path": "Assets/Resources/Missions/MissionTuning D8.asset",
+      "field": "repairCostPerPixel",
+      "occurrence": 0,
+      "value": 2.0
+    },
+    {
+      "path": "Assets/Resources/Missions/MissionTuning D7.asset",
+      "field": "completionCurrencyAward",
+      "occurrence": 0,
+      "value": 400.0
+    },
+    {
+      "path": "Assets/Resources/Missions/MissionTuning D7.asset",
+      "field": "minimumCash",
+      "occurrence": 0,
+      "value": 20.0
+    },
+    {
+      "path": "Assets/Resources/Missions/MissionTuning D7.asset",
+      "field": "maximumCash",
+      "occurrence": 0,
+      "value": 80.0
+    },
+    {
+      "path": "Assets/Resources/Missions/MissionTuning D7.asset",
+      "field": "repairCostPerPixel",
+      "occurrence": 0,
+      "value": 2.0
+    },
+    {
+      "path": "Assets/Resources/Missions/MissionTuning D6.asset",
+      "field": "completionCurrencyAward",
+      "occurrence": 0,
+      "value": 350.0
+    },
+    {
+      "path": "Assets/Resources/Missions/MissionTuning D6.asset",
+      "field": "minimumCash",
+      "occurrence": 0,
+      "value": 20.0
+    },
+    {
+      "path": "Assets/Resources/Missions/MissionTuning D6.asset",
+      "field": "maximumCash",
+      "occurrence": 0,
+      "value": 80.0
+    },
+    {
+      "path": "Assets/Resources/Missions/MissionTuning D6.asset",
+      "field": "repairCostPerPixel",
+      "occurrence": 0,
+      "value": 2.0
+    },
+    {
+      "path": "Assets/Resources/Missions/MissionTuning D5.asset",
+      "field": "completionCurrencyAward",
+      "occurrence": 0,
+      "value": 300.0
+    },
+    {
+      "path": "Assets/Resources/Missions/MissionTuning D5.asset",
+      "field": "minimumCash",
+      "occurrence": 0,
+      "value": 30.0
+    },
+    {
+      "path": "Assets/Resources/Missions/MissionTuning D5.asset",
+      "field": "maximumCash",
+      "occurrence": 0,
+      "value": 70.0
+    },
+    {
+      "path": "Assets/Resources/Missions/MissionTuning D5.asset",
+      "field": "repairCostPerPixel",
+      "occurrence": 0,
+      "value": 1.0
+    },
+    {
+      "path": "Assets/Resources/Missions/MissionTuning D4.asset",
+      "field": "completionCurrencyAward",
+      "occurrence": 0,
+      "value": 250.0
+    },
+    {
+      "path": "Assets/Resources/Missions/MissionTuning D4.asset",
+      "field": "minimumCash",
+      "occurrence": 0,
+      "value": 20.0
+    },
+    {
+      "path": "Assets/Resources/Missions/MissionTuning D4.asset",
+      "field": "maximumCash",
+      "occurrence": 0,
+      "value": 60.0
+    },
+    {
+      "path": "Assets/Resources/Missions/MissionTuning D4.asset",
+      "field": "repairCostPerPixel",
+      "occurrence": 0,
+      "value": 1.0
+    },
+    {
+      "path": "Assets/Resources/Missions/MissionTuning D3.asset",
+      "field": "completionCurrencyAward",
+      "occurrence": 0,
+      "value": 200.0
+    },
+    {
+      "path": "Assets/Resources/Missions/MissionTuning D3.asset",
+      "field": "minimumCash",
+      "occurrence": 0,
+      "value": 20.0
+    },
+    {
+      "path": "Assets/Resources/Missions/MissionTuning D3.asset",
+      "field": "maximumCash",
+      "occurrence": 0,
+      "value": 60.0
+    },
+    {
+      "path": "Assets/Resources/Missions/MissionTuning D3.asset",
+      "field": "repairCostPerPixel",
+      "occurrence": 0,
+      "value": 1.0
+    },
+    {
+      "path": "Assets/Resources/Missions/MissionTuning D2.asset",
+      "field": "completionCurrencyAward",
+      "occurrence": 0,
+      "value": 150.0
+    },
+    {
+      "path": "Assets/Resources/Missions/MissionTuning D2.asset",
+      "field": "minimumCash",
+      "occurrence": 0,
+      "value": 10.0
+    },
+    {
+      "path": "Assets/Resources/Missions/MissionTuning D2.asset",
+      "field": "maximumCash",
+      "occurrence": 0,
+      "value": 50.0
+    },
+    {
+      "path": "Assets/Resources/Missions/MissionTuning D2.asset",
+      "field": "repairCostPerPixel",
+      "occurrence": 0,
+      "value": 1.0
+    },
+    {
+      "path": "Assets/Resources/Missions/MissionTuning D10.asset",
+      "field": "completionCurrencyAward",
+      "occurrence": 0,
+      "value": 500.0
+    },
+    {
+      "path": "Assets/Resources/Missions/MissionTuning D10.asset",
+      "field": "minimumCash",
+      "occurrence": 0,
+      "value": 20.0
+    },
+    {
+      "path": "Assets/Resources/Missions/MissionTuning D10.asset",
+      "field": "maximumCash",
+      "occurrence": 0,
+      "value": 80.0
+    },
+    {
+      "path": "Assets/Resources/Missions/MissionTuning D10.asset",
+      "field": "repairCostPerPixel",
+      "occurrence": 0,
+      "value": 2.0
+    },
+    {
+      "path": "Assets/Resources/Missions/MissionTuning D1.asset",
+      "field": "completionCurrencyAward",
+      "occurrence": 0,
+      "value": 100.0
+    },
+    {
+      "path": "Assets/Resources/Missions/MissionTuning D1.asset",
+      "field": "minimumCash",
+      "occurrence": 0,
+      "value": 10.0
+    },
+    {
+      "path": "Assets/Resources/Missions/MissionTuning D1.asset",
+      "field": "maximumCash",
+      "occurrence": 0,
+      "value": 50.0
+    },
+    {
+      "path": "Assets/Resources/Missions/MissionTuning D1.asset",
+      "field": "repairCostPerPixel",
+      "occurrence": 0,
+      "value": 1.0
+    },
+    {
+      "path": "Assets/Resources/Missions/DefaultMissionTuning.asset",
+      "field": "completionCurrencyAward",
+      "occurrence": 0,
+      "value": 100.0
+    },
+    {
+      "path": "Assets/Resources/Missions/DefaultMissionTuning.asset",
+      "field": "minimumCash",
+      "occurrence": 0,
+      "value": 10.0
+    },
+    {
+      "path": "Assets/Resources/Missions/DefaultMissionTuning.asset",
+      "field": "maximumCash",
+      "occurrence": 0,
+      "value": 50.0
+    },
+    {
+      "path": "Assets/Resources/Missions/DefaultMissionTuning.asset",
+      "field": "repairCostPerPixel",
+      "occurrence": 0,
+      "value": 2.0
+    },
+    {
+      "path": "Assets/Resources/Boost/DualBoostBottleUpgradeTuning.asset",
+      "field": "purchasePrice",
+      "occurrence": 0,
+      "value": 1500.0
+    },
+    {
+      "path": "Assets/Resources/Boost/BoostBottleUpgradeTuning.asset",
+      "field": "purchasePrice",
+      "occurrence": 0,
+      "value": 300.0
+    },
+    {
+      "path": "Assets/Resources/Armor/ExtendedDoorArmorTuning.asset",
+      "field": "panelPurchasePrice",
+      "occurrence": 0,
+      "value": 450.0
+    },
+    {
+      "path": "Assets/Resources/Armor/DoorArmorTuning.asset",
+      "field": "panelPurchasePrice",
+      "occurrence": 0,
+      "value": 150.0
+    }
+  ]
+}

@@ -27,20 +27,34 @@ namespace VoxelRacer
             }
         }
         public bool IsComplete { get; private set; }
+        /// <summary>The enemy whose player-awarded score completed this mission; its shell keeps its normal lifetime.</summary>
+        public Component CompletionEnemy { get; private set; }
         public bool IsFailed {get;private set;}
         public void FailBossEncounter() { if(IsBossEncounter && !IsComplete) { IsFailed=true; ResetKillChain(); } }
         public bool IsBossEncounter {get;private set;}
         private VoxelEnemyCar missionBoss;
         public VoxelEnemyCar BossVehicle => missionBoss;
         private string bossName;
-        public void SetBossEncounter(bool enabled) {IsBossEncounter=enabled;missionBoss=null;radarDestroyedAt=-1f;bossArrivedAt=-1f;}
-        public void ShowBoss(VoxelEnemyCar boss,string name) {missionBoss=boss;bossName=name;bossArrivedAt=Time.unscaledTime;}
+        public void SetBossEncounter(bool enabled) {IsBossEncounter=enabled;missionBoss=null;radarDestroyedAt=-1f;bossArrivedAt=-1f;radarStatusElapsed=0f;radarCoordinatesVisible=false;}
+        public void ShowBoss(VoxelEnemyCar boss,string name) {missionBoss=boss;bossName=name;bossArrivedAt=Time.unscaledTime;HideRadarCoordinates();}
         private float radarDestroyedAt = -1f, bossArrivedAt = -1f;
-        public void ShowRadarDestroyed() { if (radarDestroyedAt < 0f) radarDestroyedAt = Time.unscaledTime; }
+        private float radarStatusElapsed;
+        private bool radarCoordinatesVisible;
+        public void ShowRadarDestroyed()
+        {
+            if (radarDestroyedAt >= 0f) return;
+            radarDestroyedAt = Time.unscaledTime;
+            radarStatusElapsed = 0f;
+            radarCoordinatesVisible = true;
+        }
+        public void HideRadarCoordinates() => radarCoordinatesVisible = false;
         public void CompleteBossEncounter()
         {
             if(IsBossEncounter && !IsComplete && !IsFailed && missionBoss!=null && missionBoss.CurrentHealth<=0)
+            {
+                CompletionEnemy = missionBoss;
                 CompleteMission();
+            }
         }
         public float RemainingTime { get; private set; }
         public bool TimeBonusAvailable => RemainingTime > 0f;
@@ -169,6 +183,9 @@ namespace VoxelRacer
             CancelCompletionSlowMotion();
             Tuning = tuning;
             IsBossEncounter=false;missionBoss=null;
+            radarDestroyedAt = bossArrivedAt = -1f;
+            radarStatusElapsed = 0f;
+            radarCoordinatesVisible = false;
             Breakdown.Clear();
             Points = 0;
             lastScorePenaltyAt = float.NegativeInfinity;
@@ -184,6 +201,7 @@ namespace VoxelRacer
             PercentageScreenPosition = new Vector2(Screen.width * .5f, 39f);
             ScoreScreenPosition = new Vector2(Screen.width * .5f, 39f);
             IsComplete = false; IsFailed = false;
+            CompletionEnemy = null;
             timeExtensionStartedAt = float.NegativeInfinity;
             timeExtensionAmount = 0;
             RemainingTime = tuning != null ? tuning.timeLimitSeconds : 0f;
@@ -207,11 +225,11 @@ namespace VoxelRacer
                 Active = null;
         }
 
-        public static void ReportEnemyVoxelDamage(int count = 1)
+        public static void ReportEnemyVoxelDamage(int count = 1, Component vehicle = null)
         {
             if (count > 0 && Active != null) Active.lastVoxelDamageAt = Time.unscaledTime;
             if (Active?.Tuning != null)
-                Active.AddPoints(Active.Tuning.enemyVoxelDamagePoints * count, "Enemy weapon damage", count);
+                Active.AddEnemyPoints(Active.Tuning.enemyVoxelDamagePoints * count, "Enemy weapon damage", vehicle, count);
         }
 
         /// <summary>Returns the score currently awarded by one successful enemy weapon hit.</summary>
@@ -219,24 +237,24 @@ namespace VoxelRacer
             Active?.Tuning != null ? Active.Tuning.enemyVoxelDamagePoints * count : 0;
 
         /// <summary>Award ram score directly from the enemy's configured ram-damage amount, rather than its visual voxel debris count.</summary>
-        public static void ReportEnemyRamDamage(float damage)
+        public static void ReportEnemyRamDamage(float damage, Component vehicle = null)
         {
             if (Active?.Tuning != null && damage > 0f)
-                Active.AddPoints(Mathf.RoundToInt(damage), "Enemy ram / wheel-spike damage");
+                Active.AddEnemyPoints(Mathf.RoundToInt(damage), "Enemy ram / wheel-spike damage", vehicle);
         }
 
         /// <summary>Ram score is intentionally tied to the enemy's configured player-ram damage.</summary>
         public static int GetEnemyRamDamagePoints(float damage) =>
             Active?.Tuning != null && damage > 0f ? Mathf.RoundToInt(damage) : 0;
 
-        public static void ReportEnemyVehicleDestroyed(Vector3? position = null, VoxelEnemyVehicleTuning enemy = null)
+        public static void ReportEnemyVehicleDestroyed(Vector3? position = null, VoxelEnemyVehicleTuning enemy = null, Component vehicle = null)
         {
             if (Active?.Tuning != null)
             {
                 Active.ChangeMultiplier(Active.Tuning.enemyDestroyedMultiplier, "ENEMY DESTROYED", position);
                 Active.RegisterKillChainEnemy(position);
                 string source = enemy != null ? enemy.displayName + " destroyed" : "Enemy vehicles destroyed";
-                Active.AddPoints(GetEnemyVehicleDestroyedPoints(enemy), source);
+                Active.AddEnemyPoints(GetEnemyVehicleDestroyedPoints(enemy), source, vehicle);
             }
         }
 
@@ -290,6 +308,14 @@ namespace VoxelRacer
             }
         }
 
+        private void AddEnemyPoints(int points, string source, Component vehicle, int count = 1)
+        {
+            bool wasComplete = IsComplete;
+            AddPoints(points, source, count);
+            // Capture only the threshold-crossing enemy, never an earlier hit or a later cleanup detonation.
+            if (!wasComplete && IsComplete) CompletionEnemy = vehicle;
+        }
+
         private void AddPoints(int points, string source = "Other", int count = 1)
         {
             if (Tuning == null || IsComplete || IsFailed || points == 0)
@@ -306,6 +332,9 @@ namespace VoxelRacer
 
         private void Update()
         {
+            if (radarCoordinatesVisible && !IsComplete && !IsFailed && !VoxelPauseMenu.IsPaused &&
+                !VoxelLoadingScreen.IsLoading && !VoxelBossIntroduction.PausesMission(this))
+                radarStatusElapsed += Time.unscaledDeltaTime;
             TickCompletionSlowMotion();
             FlushVoxelPopup();
             for (int i = 0; i < multiplierFlights.Count;)
@@ -379,7 +408,7 @@ namespace VoxelRacer
                 Breakdown.Add(VoxelMissionBreakdown.Group.MultiplierGained, "Time remaining", RemainingTimeMultiplierBonus);
             }
             BaseCurrencyEarned = Tuning.completionCurrencyAward;
-            TotalCurrencyEarned = Mathf.Max(BaseCurrencyEarned, Mathf.RoundToInt(BaseCurrencyEarned * FinalRewardMultiplier));
+            TotalCurrencyEarned = Mathf.Max(BaseCurrencyEarned, VoxelCurrencyState.MultiplyAndRound(BaseCurrencyEarned, FinalRewardMultiplier));
             TimeBonusCurrencyEarned = Mathf.Max(0, TotalCurrencyEarned - BaseCurrencyEarned);
             TotalCurrencyEarned += BonusCashEarned;
             VoxelCurrencyState.Add(TotalCurrencyEarned);
@@ -409,7 +438,7 @@ namespace VoxelRacer
             {
                 var objectiveArea = VoxelRadarObjectiveHud.Area(Screen.width);
                 VoxelRadarObjectiveHud.Draw(objectiveArea, hudAlpha * (1f - arrivalFade),
-                    radarDestroyedAt >= 0f, radarDestroyedAt < 0f ? 0f : Time.unscaledTime - radarDestroyedAt);
+                    radarDestroyedAt >= 0f, radarStatusElapsed, radarCoordinatesVisible);
                 PercentageScreenPosition = objectiveArea.center;
                 if (missionBoss == null)
                 {
