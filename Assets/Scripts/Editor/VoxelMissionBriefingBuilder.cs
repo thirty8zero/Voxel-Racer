@@ -34,15 +34,32 @@ namespace VoxelRacer.Editor
             foreach (var entry in entries)
             {
                 if (entry.Source == null || entry.Model == null) continue;
-                string path = ArtFolder + "/Models/" + entry.Source.name + ".png";
-                var record = settings.previews.FirstOrDefault(p => p != null && p.source == entry.Source);
-                if (record == null) { record = new VoxelMissionBriefingPreview { source = entry.Source }; settings.previews.Add(record); }
-                Bake(entry.Model, path, record);
-                record.image = Import(path, 1024);
-                if (entry.Source == radar && record.portrait != null) BakePortraitDish(entry.Model, record);
+                BakeEntry(settings, entry.Source, entry.Model, entry.Source == radar);
             }
             EditorUtility.SetDirty(settings); AssetDatabase.SaveAssetIfDirty(settings);
             Debug.Log("Mission briefing: baked " + entries.Length + " actual enemy model previews; source prefabs and mission tuning unchanged.");
+        }
+
+        /// <summary>Refresh one enemy after its builder, retaining every existing portrait/other record.</summary>
+        public static void BuildEnemyPreview(VoxelEnemyVehicleTuning enemy)
+        {
+            if (EditorApplication.isPlayingOrWillChangePlaymode || enemy == null || enemy.modelPrefab == null)
+                throw new System.InvalidOperationException("Bake an authored enemy in Edit Mode.");
+            var settings = VoxelMissionBriefingSettings.Load();
+            if (settings == null) throw new System.InvalidOperationException("Create mission briefing settings first.");
+            Directory.CreateDirectory(ArtFolder + "/Models");
+            BakeEntry(settings, enemy, enemy.modelPrefab, enemy == Resources.Load<VoxelEnemyVehicleTuning>(RadarResource));
+            EditorUtility.SetDirty(settings); AssetDatabase.SaveAssetIfDirty(settings);
+        }
+
+        private static void BakeEntry(VoxelMissionBriefingSettings settings, Object source, GameObject model, bool radar)
+        {
+            string path = ArtFolder + "/Models/" + source.name + ".png";
+            var record = settings.PreviewRecordFor(source);
+            if (record == null) { record = new VoxelMissionBriefingPreview { source = source }; settings.previews.Add(record); }
+            Bake(model, path, record);
+            record.image = Import(path, 1024);
+            if (radar && record.portrait != null) BakePortraitDish(model, record);
         }
 
         [MenuItem("Tools/Voxel Racer/Mission Briefing/Rebuild Radar Animation")]

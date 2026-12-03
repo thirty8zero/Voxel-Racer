@@ -1,0 +1,67 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a2f5e8a8bf1616f42a5e50d4de78a904, type: 3}
+  m_Name: TropicalLandscape
+  m_EditorClassIdentifier: Assembly-CSharp::VoxelRacer.VoxelLandscapeProfile
+  integratedScenery: 1
+  featureFringeWidth: 8
+  undergrowthPatchSize: 34
+  undergrowthPatchStrength: 0.85
+  repeatDistance: 1200
+  coastStart: 170
+  coastEnd: 700
+  transitionLength: 110
+  inlandExtent: 480
+  coastalVerge: 1.4
+  scenerySeed: 92417
+  shorelineIrregularity: 4
+  roadsideSea: 1
+  roadsideSeaChance: 0.55
+  roadsideSeaStretchLength: 110
+  roadsideSeaWaviness: 1.25
+  roadsideSeaSetback: 0.08
+  forestPalette: {fileID: 11400000, guid: 0a810ec62a0b4bb49b429cd0eb41be51, type: 2}
+  treeDetailStart: 170
+  treeDetailEnd: 245
+  forestDistance: 720
+  forestHalfWidth: 180
+  outerTreesPerSection: 30
+  largeTreeRoadClearance: 6
+  clearFoliageView: 1
+  playerViewRadius: 3.2
+  roadViewAhead: 36
+  roadViewRadius: 5.5
+  visibilitySoftness: 0.45
+  foliageClearStrength: 0.96
+  landmark: {fileID: 6224550016609288165, guid: 434f2a314c885014ea9d00d2e6230e28, type: 3}
+  landmarkDistance: 425
+  landmarkOffset: 42
+  landmarkHalfSize: {x: 30, y: 43}
+  landmarkBackExtent: 72
+  terrainMaterial: {fileID: 2100000, guid: 14ac1a7bcec8a4b43b2a7aabec5f5cb6, type: 2}
+  sandMaterial: {fileID: 2100000, guid: da3dff64d8a3fea4fa0efb1976dacab4, type: 2}
+  seaMaterial: {fileID: 2100000, guid: 583b55bb0ed1d204c9fa6da23cc4c1f8, type: 2}
+  foamMaterial: {fileID: 2100000, guid: 26b593c87f46464469784b864feb54b4, type: 2}
+  variableRoute: 1
+  coastSpacing: 1200
+  coastLengthRange: {x: 340, y: 800}
+  cliff: {fileID: 897837198730349681, guid: 1f3f7251e1b4c0545876090bffd609fc, type: 3}
+  rightSectionLength: 420
+  cliffChance: 0.6
+  cliffLengthRange: {x: 100, y: 230}
+  cliffOffset: 32
+  cliffHalfSize: {x: 23, y: 70}
+  cliffBackExtent: 66
+  waterfallChance: 0.75
+  waterfallSpacing: 1500
+  minimumWaterfallSeparation: 900
+  featureQuietGap: 100

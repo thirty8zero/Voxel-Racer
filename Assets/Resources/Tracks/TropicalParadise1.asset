@@ -1,0 +1,218 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &-2389841375544596361
+MonoBehaviour:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c1a5743791b9c574ea4803415fbc2dbb, type: 3}
+  m_Name: Road Tuning
+  m_EditorClassIdentifier: 
+  laneCount: 3
+  roadWidth: 16
+  groundWidth: 700
+  minimumCactiPerSegment: 8
+  maximumCactiPerSegment: 20
+  minimumCactusHeightScale: 0.75
+  maximumCactusHeightScale: 1.5
+  minimumCactusWidthScale: 0.8
+  maximumCactusWidthScale: 1.25
+  segmentLength: 30
+  segmentCount: 8
+  recycleBehindDistance: 45
+  finishRoadBehindDistance: 150
+  horizonRoadEnabled: 1
+  horizonRoadDistance: 760
+  turnChancePerSegment: 0.22
+  minimumTurnAngle: 4
+  maximumTurnAngle: 9
+  minimumStraightSegmentsBetweenTurns: 3
+  maximumTrackHeading: 27
+  curveDegreesPerSlice: 5
+  randomizeTurnSeedEachRun: 0
+  turnSeed: 92417
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6997a3a6ac6a8a24da582b5cbc898ccb, type: 3}
+  m_Name: TropicalParadise1
+  m_EditorClassIdentifier: Assembly-CSharp::VoxelRacer.VoxelTrackDefinition
+  displayName: Tropical Paradise 1
+  raceSceneName: SampleScene
+  briefingBackgroundOverride: {fileID: 0}
+  roadTuning: {fileID: -2389841375544596361}
+  obstacleCarTuning: {fileID: 2345100223370931295}
+  missionTuning: {fileID: 11400000, guid: c452ff6d4456fb548a4436ce01bf2d4e, type: 2}
+  boss: {fileID: 0}
+  bossEncounter:
+    radarInterceptorSpawnChance: 10
+    minimumWaveInterval: 0.8
+    maximumWaveInterval: 1.4
+    minimumVehiclesPerWave: 2
+    maximumVehiclesPerWave: 4
+    minimumVehicleSpacing: 10
+    maximumVehicleSpacing: 18
+    oncomingTrafficChance: 0.6
+    roadClearDuration: 2
+  staticObstacleSpawns:
+  - obstacle: {fileID: 11400000, guid: a2642cf1b770f304089540f52b9277a3, type: 2}
+    spawnWeight: 1
+  - obstacle: {fileID: 11400000, guid: b297af0f496c39d4db625e845d790f51, type: 2}
+    spawnWeight: 1
+  - obstacle: {fileID: 11400000, guid: 6f275487debd2654bb47e3a2d9f2e5f4, type: 2}
+    spawnWeight: 1
+  nightTime: 0
+  nightSkyboxMaterial: {fileID: 0}
+  moonColour: {r: 0.65, g: 0.82, b: 1, a: 1}
+  moonHorizonHeight: 26
+  nightLightColour: {r: 0.55, g: 0.7, b: 1, a: 1}
+  nightLightIntensity: 0.65
+  nightAmbientColour: {r: 0.24, g: 0.32, b: 0.48, a: 1}
+  nightFogColour: {r: 0.055, g: 0.09, b: 0.17, a: 1}
+  nightMountainTint: {r: 0.24, g: 0.36, b: 0.65, a: 1}
+  skyboxMaterial: {fileID: 2100000, guid: e0c4af8c519526a498f1e1e3539b1f14, type: 2}
+  roadMaterial: {fileID: 2100000, guid: 6b7928819f1043f469f6896b712ca5b3, type: 2}
+  groundMaterial: {fileID: 0}
+  shoulderMaterial: {fileID: 2100000, guid: 6b7928819f1043f469f6896b712ca5b3, type: 2}
+  roadLineMaterial: {fileID: 0}
+  cactusMaterial: {fileID: 0}
+  obstacleMaterial: {fileID: 0}
+  roadColour: {r: 0.5, g: 0.49, b: 0.45999992, a: 1}
+  groundColour: {r: 0.24, g: 0.32, b: 0.12, a: 1}
+  shoulderColour: {r: 0.86, g: 0.75, b: 0.5499999, a: 1}
+  roadLineColour: {r: 1, g: 0.78, b: 0.16, a: 1}
+  cactusColour: {r: 0.12, g: 0.34, b: 0.12, a: 1}
+  obstacleColour: {r: 0.34, g: 0.17, b: 0.07, a: 1}
+  roadTextureEnabled: 1
+  roadTextureVariation: 0.14
+  roadTexturePatchWidth: 0.65
+  roadTexturePatchLength: 7
+  groundPixelNoiseEnabled: 1
+  groundNoisePixelSize: 0.6
+  groundNoiseDensity: 0.7
+  groundNoiseColourVariation: 0.2
+  groundNoiseSeed: 317
+  creekCrossingChancePercent: 0
+  cactusShades:
+  - {r: 0.09, g: 0.28, b: 0.1, a: 1}
+  - {r: 0.071110725, g: 0.8867924, b: 0.071110725, a: 1}
+  - {r: 0.16, g: 0.4, b: 0.14, a: 1}
+  - {r: 0.32003507, g: 0.5377358, b: 0.20545568, a: 1}
+  skyTint: {r: 0.36, g: 0.18, b: 0.56, a: 1}
+  skyGroundColour: {r: 0.46, g: 0.12, b: 0.08, a: 1}
+  atmosphereThickness: 2
+  fogEnabled: 1
+  fogColour: {r: 0.55, g: 0.76, b: 0.76, a: 1}
+  fogStartDistance: 155
+  fogEndDistance: 720
+  horizonSunEnabled: 1
+  sunDistanceAhead: 220
+  sunAzimuthDegrees: 45
+  sunHorizontalOffset: 0
+  sunHorizonHeight: 100
+  sunDiameter: 15
+  sunColour: {r: 1, g: 0.96, b: 0.77, a: 1}
+  horizonMountainsEnabled: 0
+  mountainCardMaterial: {fileID: 0}
+  mountainCardVerticalUV: {x: 0.035, y: 0.325}
+  mountainDistance: 170
+  mountainScale: 1
+  mountainBaseHeight: -45
+  minimumMountainPeakHeight: 14
+  maximumMountainPeakHeight: 42
+  mountainColour: {r: 0.2, g: 0.08, b: 0.07, a: 1}
+  mountainSeed: 481
+  landscape: {fileID: 11400000, guid: 430cf13a78de2fd4f8d4cbeea5e55609, type: 2}
+  scenerySet: {fileID: 11400000, guid: 29ac00f41e13b97409ed535e2d7b7822, type: 2}
+  sceneryPrefabs: []
+  minimumSceneryPerSegment: 0
+  maximumSceneryPerSegment: 0
+  minimumSceneryScale: 0.8
+  maximumSceneryScale: 1.25
+--- !u!114 &2345100223370931295
+MonoBehaviour:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 26135ffcab891994295171d69ac5176d, type: 3}
+  m_Name: Traffic Tuning
+  m_EditorClassIdentifier: 
+  spawnDistanceAhead: 220
+  obstacleCarSpawnChance: 0.5
+  oppositeDirectionChance: 0.9
+  enemyCarSpawnChance: 0.6
+  enemyDroughtWaveLimit: 6
+  enemyVehicleSpawns:
+  - vehicle: {fileID: 11400000, guid: 3809a0e39251f234a9a0915a665520e8, type: 2}
+    spawnWeight: 1
+  legacyEnemyVehiclePool: []
+  minimumWaveInterval: 1
+  maximumWaveInterval: 2
+  minimumObjectsPerWave: 2
+  maximumObjectsPerWave: 4
+  sameLaneCivilianSpeedTolerance: 1
+  minimumWaveObjectDistanceOffset: 2
+  maximumWaveObjectDistanceOffset: 10
+  staticObstacleSpawns:
+  - obstacle: {fileID: 11400000, guid: a2642cf1b770f304089540f52b9277a3, type: 2}
+    spawnWeight: 1
+  - obstacle: {fileID: 11400000, guid: b297af0f496c39d4db625e845d790f51, type: 2}
+    spawnWeight: 1
+  - obstacle: {fileID: 11400000, guid: 6f275487debd2654bb47e3a2d9f2e5f4, type: 2}
+    spawnWeight: 1
+  - obstacle: {fileID: 11400000, guid: 19611ab95d5ae8444b5f57946cd9c1a3, type: 2}
+    spawnWeight: 0.7
+  potholeSpawnChance: 0.35
+  potholePlayerDamageVoxelsMin: 10
+  potholePlayerDamageVoxelsMax: 14
+  civilianTrafficSet: {fileID: 11400000, guid: 680596b27bbb4c9f9411721cf78c1a85, type: 2}
+  sameDirectionSpeedMin: 10
+  sameDirectionSpeedMax: 18
+  oppositeDirectionSpeedMin: 22
+  oppositeDirectionSpeedMax: 32
+  approachSpeedDistance: 100
+  engageSpeedDistance: 0
+  sameDirectionSpawnSpeedMultiplierMin: 0.31
+  sameDirectionSpawnSpeedMultiplierMax: 0.45
+  sameDirectionApproachSpeedMultiplierMin: 0.31
+  sameDirectionApproachSpeedMultiplierMax: 0.45
+  sameDirectionEngageSpeedMultiplierMin: 0.31
+  sameDirectionEngageSpeedMultiplierMax: 0.45
+  oncomingSpawnSpeedMultiplierMin: 0.69
+  oncomingSpawnSpeedMultiplierMax: 1
+  oncomingApproachSpeedMultiplierMin: 0.69
+  oncomingApproachSpeedMultiplierMax: 1
+  oncomingEngageSpeedMultiplierMin: 0.69
+  oncomingEngageSpeedMultiplierMax: 1
+  wheelSpinDegreesPerUnit: 125
+  playerDamageVoxelsMin: 300
+  playerDamageVoxelsMax: 400
+  obstacleDamageVoxelsMin: 75
+  obstacleDamageVoxelsMax: 100
+  impactVoxelDamageSurfaceOffset: 1.7
+  semiImpactVoxelDamageSurfaceOffset: 2.2
+  collisionCooldown: 0.35
+  launchForce: 20
+  launchUpwardForce: 15
+  destroyedLifetime: 2.5
+  debrisVoxelsPerDamagedVoxel: 1
+  explosionSpawnOffset: 0.45
+  explosionUpwardBias: 0.9
+  explosionForwardForceMin: 10
+  explosionForwardForceMax: 20
+  explosionUpwardForce: 5
+  explosionSpreadForce: 10

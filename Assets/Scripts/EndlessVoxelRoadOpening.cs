@@ -95,10 +95,12 @@ namespace VoxelRacer
             private readonly List<VoxelRoadStripMesh> strips = new();
             private readonly List<(Transform transform, Vector3 position, Quaternion rotation)> placements = new();
             private readonly VoxelDesertGroundCover groundCover;
+            private readonly VoxelRoadsideInstances roadsideInstances;
             private readonly VoxelTrackPose[] frames;
 
             public OpeningSegmentVisual(Transform root)
             {
+                roadsideInstances = root.GetComponent<VoxelRoadsideInstances>();
                 foreach (Transform child in root)
                 {
                     if (child.TryGetComponent<VoxelRoadStripMesh>(out var strip))
@@ -126,6 +128,7 @@ namespace VoxelRacer
                         pose.position + pose.right * placement.position.x + Vector3.up * placement.position.y,
                         pose.rotation * placement.rotation);
                 }
+                if (roadsideInstances != null) roadsideInstances.RefreshTransforms();
                 if (groundCover != null)
                     groundCover.UpdateOpeningGeometry(start, distance => road.EvaluateSegment(segment, distance), finished);
             }

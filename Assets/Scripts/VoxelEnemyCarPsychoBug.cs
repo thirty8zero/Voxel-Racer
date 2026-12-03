@@ -13,6 +13,8 @@ namespace VoxelRacer
         public bool IsDrivingEnemy => Tuning != null && IsDrivingTraffic && CurrentHealth > 0;
         private VoxelPsychoBugTuning Psycho => IsBichoPsychoPhase ? bichoBodyBehaviour : Tuning.psychoBug;
         private float psychoClock, psychoPhaseTime, psychoNextDecision, psychoNextScan, psychoNextAttack;
+        private float psychoNextTrafficDecision;
+        private float psychoCruiseSpeedMultiplier;
         private float psychoExposureDeadline, psychoExposureDuration, psychoAlignedTime;
         private float psychoWarningLane, psychoAttackLane, psychoAttackSpeed, psychoRecoveryLane;
         private float psychoEvasionAt = float.PositiveInfinity, psychoNextEvasion, psychoEscapeUntil;
@@ -24,7 +26,13 @@ namespace VoxelRacer
         private void ConfigurePsychoBug()
         {
             if (!IsPsychoBug) return;
-            psychoClock = psychoNextDecision = psychoNextScan = 0;
+            float minimumCruise = Mathf.Max(0f, Psycho.minimumCruiseSpeedMultiplier);
+            float maximumCruise = Mathf.Max(minimumCruise, Psycho.maximumCruiseSpeedMultiplier);
+            // Match ordinary phase speeds: one roll per configured enemy, never
+            // per frame. Fixed ranges preserve the previous gameplay RNG sequence.
+            psychoCruiseSpeedMultiplier = maximumCruise > minimumCruise
+                ? Random.Range(minimumCruise, maximumCruise) : minimumCruise;
+            psychoClock = psychoNextDecision = psychoNextScan = psychoNextTrafficDecision = 0;
             psychoNextAttack = Mathf.Max(0, Psycho.minimumAttackCooldown);
             // Roll once, rather than retrying the opening chance on every decision tick.
             // Both deliberate and opportunistic attacks share this deadline.
@@ -111,8 +119,10 @@ namespace VoxelRacer
             if (Mathf.Abs(laneOffset - NearestPsychoLane(laneOffset)) < .04f && !PsychoAttacking)
                 psychoLaneOrigin = NearestPsychoLane(laneOffset);
             if (psychoClearingLane && PsychoSettled) psychoClearingLane = false;
-            bool trafficDecisionDue = psychoClock >= psychoNextDecision;
-            float cruiseSpeed = target.EffectiveTopSpeed * Psycho.cruiseSpeedMultiplier;
+            // Traffic safety follows the scan cadence, independently of slower attack/weave decisions.
+            bool trafficDecisionDue = psychoClock >= psychoNextTrafficDecision;
+            if (trafficDecisionDue) psychoNextTrafficDecision = psychoClock + Mathf.Max(.01f, Psycho.trafficScanInterval);
+            float cruiseSpeed = target.EffectiveTopSpeed * psychoCruiseSpeedMultiplier;
             bool tryingToCruise = PsychoPhase == PsychoBugPhase.Hunting || PsychoPhase == PsychoBugPhase.Repositioning;
             float trafficCruiseSpeed = PsychoPhase == PsychoBugPhase.Repositioning
                 ? target.EffectiveTopSpeed * Psycho.maximumSpeedMultiplier : cruiseSpeed;
@@ -316,8 +326,7 @@ namespace VoxelRacer
                 }
                 if (routeSafe)
                     laneOffset = Mathf.MoveTowards(laneOffset, targetLaneOffset, Mathf.Max(.1f, Psycho.laneChangeSpeed) * seconds);
-                // Hunting can consume the same decision tick even when its random weave
-                // roll does nothing. A blocked route still gets its safety decision.
+                // Traffic safety has its own cadence even when hunting consumed a combat decision.
                 else if (PsychoPhase != PsychoBugPhase.Exposed && PsychoSettled && Psycho.weaveThroughTraffic && trafficDecisionDue)
                     ChoosePsychoLane(targetLaneOffset, true);
             }
@@ -499,7 +508,11 @@ namespace VoxelRacer
                 SetPsychoPhase(PsychoBugPhase.Hunting);
             // Try both sides; choosing the current lane would silently waste a reaction at
             // a road edge or when the random side is occupied. No safe lane means accelerate.
-            ChoosePsychoLane(laneOffset + (Random.value < .5f ? -1 : 1) * PsychoLaneWidth, true);
+            // Do not consume another random draw for existing behaviour assets (default zero).
+            // Keep an already committed merge; holding a lane must not snap or cancel it.
+            if (Psycho.damageEscapeHoldLaneChance <= 0f ||
+                (Psycho.damageEscapeHoldLaneChance < 1f && Random.value >= Psycho.damageEscapeHoldLaneChance))
+                ChoosePsychoLane(laneOffset + (Random.value < .5f ? -1 : 1) * PsychoLaneWidth, true);
         }
         private void OnPsychoPlayerRam()
         {
@@ -520,7 +533,8 @@ namespace VoxelRacer
                 target.damageVoxelsPerHit = Random.Range(minimum, Mathf.Max(minimum, Psycho.sideRamDamageMax) + 1);
                 if (target.damageVoxelsPerHit > 0)
                     target.ApplyCollisionDamage(target.GetDamageSurfacePoint(transform.position), -enemyDirection,
-                        IsBichoPsychoPhase ? bossSettings.bossName + " side ram" : "Psycho Bug side ram", enemyDirection);
+                        IsBichoPsychoPhase ? bossSettings.bossName + " side ram" :
+                        (Tuning.displayName == "Psycho Bug Enemy" ? "Psycho Bug" : Tuning.displayName) + " side ram", enemyDirection);
                 target.ApplyRamResponse(false, enemyDirection, Tuning);
             }
             finally { target.damageVoxelsPerHit = original; }
@@ -547,28 +561,59 @@ namespace VoxelRacer
             // An aborted merge must clear the lane boundary first. A possible
             // hazard after that move can be handled once settled, rather than
             // reserving two lanes indefinitely because the long forecast is blocked.
-            float horizon = laneExitOnly ? Mathf.Max(.02f, mergeTime) : Mathf.Max(.1f, Psycho.trafficPredictionSeconds, mergeTime);
+            // Reserve usable driving/braking room AFTER the merge, rather than ending the
+            // prediction at its endpoint. Slow lateral movement must not consume all look-ahead.
+            float onwardSpeed = PsychoTrafficPlanningSpeed;
+            float brakingRoomSeconds = onwardSpeed / (2f * Mathf.Max(.01f, Psycho.braking)) + Mathf.Max(.01f, Psycho.trafficScanInterval);
+            // Even a settled car needs enough notice to complete a future avoidance lane
+            // change before its forward braking limiter has to bring it to a crawl.
+            float manoeuvreTime = Mathf.Max(mergeTime, PsychoLaneWidth / Mathf.Max(.1f, Psycho.laneChangeSpeed));
+            float horizon = laneExitOnly ? Mathf.Max(.02f, mergeTime) :
+                manoeuvreTime + Mathf.Max(.1f, Mathf.Max(Psycho.trafficPredictionSeconds, brakingRoomSeconds));
             if (includePlayer && !PsychoMotionClear(destination, target.CollisionTrackPosition.x, target.CollisionTrackPosition.y,
                     Psycho.playerCollisionHalfWidth, Psycho.playerCollisionHalfLength, target.CurrentSpeed, horizon, 0, laneExitOnly)) return false;
             float clearance = keepFollowingGap ? Psycho.trafficClearance : 0f;
             foreach (var occupant in psychoTraffic)
             {
                 if (!TryPsychoOccupant(occupant, out float offset, out float distance, out float width, out float length, out float speed)) continue;
+                // A civilian stopped by traffic can resume its authored phase speed as
+                // soon as its leader clears. Preserve its oncoming direction and reserve
+                // that closing speed when selecting a lane, even while it is stopped.
+                if (occupant is VoxelObstacleCar civilian && !civilian.TravelsWithPlayer)
+                {
+                    speed = -civilian.MaximumPhaseTravelSpeed;
+                    float oncomingHorizon = Mathf.Max(horizon, Psycho.oncomingPredictionSeconds);
+                    float closingSpeed = Mathf.Max(onwardSpeed, target.EffectiveTopSpeed * Psycho.maximumSpeedMultiplier) - speed;
+                    // Reserve the destination until the approaching car has ACTUALLY
+                    // passed. A fastest-speed sweep alone can assume it passes before
+                    // our merge, although a braking/stopped car still occupies that lane.
+                    if (distance >= TrackDistance && Mathf.Abs(destination - offset) < Tuning.collisionHalfWidth + width &&
+                        distance - TrackDistance <= Tuning.collisionHalfLength + length + Mathf.Max(0f, clearance) + closingSpeed * oncomingHorizon)
+                        return false;
+                }
                 if (!PsychoMotionClear(destination, offset, distance, width, length, speed, horizon, clearance, laneExitOnly)) return false;
                 if (occupant is VoxelEnemyCar enemy && Mathf.Abs(enemy.targetLaneOffset - offset) > .1f &&
                     !PsychoMotionClear(destination, enemy.targetLaneOffset, distance, width, length, speed, horizon, clearance, laneExitOnly)) return false;
             }
             return true;
         }
+        private float PsychoTrafficPlanningSpeed => Mathf.Max(currentSpeed, target.EffectiveTopSpeed *
+            (PsychoPhase == PsychoBugPhase.Repositioning ? Psycho.maximumSpeedMultiplier :
+                Mathf.Max(psychoCruiseSpeedMultiplier, psychoClock < psychoEscapeUntil ? Psycho.damageEscapeSpeedMultiplier : 0f)));
+
         private bool PsychoMotionClear(float destination, float otherLane, float distance, float width, float length, float speed, float horizon, float clearance, bool laneExitOnly)
         {
             float predictionSpeed = currentSpeed;
-            if (!laneExitOnly && speed < 0 && distance > TrackDistance)
+            if (speed < 0 && distance > TrackDistance)
             {
+                // Committing to an obstacle pass must not discard the head-on
+                // forecast. Short exit forecasts are only for other hazards.
                 horizon = Mathf.Max(horizon, Psycho.oncomingPredictionSeconds);
                 predictionSpeed = Mathf.Max(predictionSpeed, target.EffectiveTopSpeed * Psycho.maximumSpeedMultiplier);
             }
-            if (Mathf.Abs(distance - TrackDistance) > Psycho.trafficLookAhead + Mathf.Abs(speed - predictionSpeed) * horizon + length) return true;
+            float onwardSpeed = laneExitOnly ? predictionSpeed : Mathf.Max(predictionSpeed, PsychoTrafficPlanningSpeed);
+            if (Mathf.Abs(distance - TrackDistance) > Psycho.trafficLookAhead +
+                Mathf.Max(Mathf.Abs(speed-predictionSpeed),Mathf.Abs(speed-onwardSpeed)) * horizon + length) return true;
             Vector2 previous = new(laneOffset - otherLane, TrackDistance - distance);
             Vector2 size = new(Tuning.collisionHalfWidth + width, Tuning.collisionHalfLength + length + Mathf.Max(0f, clearance));
             float lateralSpeed = PsychoPhase == PsychoBugPhase.Slamming ? Psycho.slamSpeed : Psycho.laneChangeSpeed;
@@ -579,7 +624,9 @@ namespace VoxelRacer
             Vector2 merge = new(Mathf.MoveTowards(laneOffset, destination, Mathf.Max(.1f, lateralSpeed) * mergeSeconds) - otherLane,
                 previous.y + (predictionSpeed - speed) * mergeSeconds);
             if (mergeSeconds > 0 && !PsychoSeparating(previous, merge, size) && VoxelVehicleCollision.Sweep(previous, merge, size, out _)) return false;
-            Vector2 next = new(merge.x, previous.y + (predictionSpeed - speed) * horizon);
+            // A blocked/slow car will accelerate once clear. Forecast that free-lane speed
+            // beyond the merge without assuming it accelerates through the source obstacle.
+            Vector2 next = new(merge.x, merge.y + (onwardSpeed - speed) * (horizon - mergeSeconds));
             return PsychoSeparating(merge, next, size) || !VoxelVehicleCollision.Sweep(merge, next, size, out _);
         }
         private void ResolvePsychoTrafficStep(Vector2 previous, float seconds)

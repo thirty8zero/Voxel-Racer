@@ -481,7 +481,12 @@ namespace VoxelRacer
         {
             if (measuredFontSize != style.fontSize)
             {
+                // Mobile dynamic-font metrics may not be ready on the first hit.
+                // Warm the glyphs before caching the size used for the launch row.
+                if (style.font != null && style.font.dynamic)
+                    style.font.RequestCharactersInTexture(labelContent.text, style.fontSize, style.fontStyle);
                 measuredLabelSize = style.CalcSize(labelContent);
+                measuredLabelSize.y = Mathf.Max(measuredLabelSize.y, style.fontSize + style.padding.vertical);
                 measuredFontSize = style.fontSize;
             }
             return measuredLabelSize;
@@ -676,7 +681,7 @@ namespace VoxelRacer
             {
                 if (!PenaltyStyles.TryGetValue(style, out var penalty))
                 {
-                    penalty = CreateStyle(GetStyle(style).fontSize, new Color(1f, .15f, .1f), IsDestruction(style));
+                    penalty = CreateStyle(GetStyle(style).fontSize, new Color(1f, .15f, .1f));
                     penalty.font = PenaltyFont;
                     PenaltyStyles[style] = penalty;
                 }
@@ -696,7 +701,7 @@ namespace VoxelRacer
                     return ramStyle ??= CreateStyle(152, new Color(1f, 0.38f, 0.04f));
                 case Style.EnemyDestroyed:
                 case Style.FuelDrumDestroyed:
-                    destroyedStyle ??= CreateStyle(192, new Color(0.96f, 0.08f, 0.04f), true);
+                    destroyedStyle ??= CreateStyle(192, new Color(0.96f, 0.08f, 0.04f));
                     destroyedStyle.fontSize = DestructionFontSize;
                     return destroyedStyle;
                 case Style.WeaponDamage:
@@ -719,21 +724,21 @@ namespace VoxelRacer
             return styles[level - 1] ??= CreateStyle(size, VoxelUpgradeRarity.ForLevel(level));
         }
 
-        private static GUIStyle CreateStyle(int fontSize, Color colour, bool singleLine = false)
+        private static GUIStyle CreateStyle(int fontSize, Color colour)
         {
-            var style = new GUIStyle(GUI.skin.label)
+            // Tight popup bounds must never become glyph clip rectangles. Native
+            // label skins differ between editor/mobile and can crop the first row.
+            var style = new GUIStyle
             {
                 font = VoxelHudStyles.HudFont,
                 fontSize = fontSize,
                 fontStyle = FontStyle.Normal,
                 alignment = TextAnchor.MiddleCenter,
+                padding = new RectOffset(2, 2, 2, 2),
+                wordWrap = false,
+                clipping = TextClipping.Overflow,
                 normal = { textColor = colour }
             };
-            if (singleLine)
-            {
-                style.wordWrap = false;
-                style.clipping = TextClipping.Overflow;
-            }
             // Labels can use hover/active states while a finger or mouse remains
             // over the hit. Every state must keep the same intended popup colour.
             style.hover.textColor = colour;

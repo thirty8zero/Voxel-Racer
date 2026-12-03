@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: dd2c4668e3de3334c942d4ea7a8106bb, type: 3}
+  m_Name: TropicalGroundCover
+  m_EditorClassIdentifier: Assembly-CSharp::VoxelRacer.VoxelDesertFoliageTuning
+  enabled: 1
+  material: {fileID: 2100000, guid: d3d61eb6768961d4681b982d222487af, type: 2}
+  variants:
+  - {fileID: 4300000, guid: 8c033bbdf7e1fc34eb87dc809eabb176, type: 2}
+  - {fileID: 4300000, guid: 9e51b3f7938baac42bb18713dbc8b9c7, type: 2}
+  - {fileID: 4300000, guid: 22b6abccd725a7d4d9f534ae657d1d01, type: 2}
+  - {fileID: 4300000, guid: f699dda3eafbb644689dc0830a85069b, type: 2}
+  drawDistance: 160
+  fadeStartDistance: 125
+  clumpsPerSegment: 190
+  roadsideDistance: 42
+  roadClearance: 0.65
+  scaleRange: {x: 0.75, y: 1.5}
+  seed: 28571
+  patchSize: 24
+  patchCoverage: 0.88
+  patchContrast: 0.55
+  distantClumpsPerTile: 22
+  horizonGroundCoverEnabled: 1
+  horizonClumpsPerTile: 24
+  horizonGapFillClumpsPerTile: 0

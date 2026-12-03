@@ -49,6 +49,7 @@ namespace VoxelRacer
         public int CachedPropCount { get; private set; }
         public int VisiblePropCount { get; private set; }
         public int VisibleBatchCount { get; private set; }
+        public int VisibleRoadsidePropCount { get; private set; }
 
         private void LateUpdate()
         {
@@ -61,6 +62,7 @@ namespace VoxelRacer
         public void SubmitDraws(Camera camera)
         {
             Prepare(camera);
+            VisibleRoadsidePropCount = road != null ? road.AppendRoadsideInstances(batches, planes, camera) : 0;
             foreach (var batch in batches)
             {
                 for (int start=0;start<batch.Value.Count;start+=1023)
@@ -77,6 +79,7 @@ namespace VoxelRacer
                 }
             }
             SubmitHorizonFoliage(camera);
+            SubmitTropicalForest(camera);
         }
 
         public float CoverageRadius(Camera camera, VoxelScenerySet set)
@@ -97,7 +100,8 @@ namespace VoxelRacer
             VisibleBatchCount=0;
             var set=road!=null && road.trackDefinition!=null?road.trackDefinition.scenerySet:null;
             if(set==null || !set.distantSceneryEnabled)
-            { tiles.Clear(); openingScenery=null; lastSet=null; CachedPropCount=0; ClearHorizonFoliage(); return; }
+            { tiles.Clear(); openingScenery=null; lastSet=null; CachedPropCount=0; ClearHorizonFoliage(); ClearTropicalForest(); return; }
+            VoxelFoliageVisibility.Configure(camera, road);
             float radius=CoverageRadius(camera,set);
             var center=new Vector2Int(Mathf.FloorToInt(camera.transform.position.x/TileSize),Mathf.FloorToInt(camera.transform.position.z/TileSize));
             uint pathRevision = PrepareOpeningScenery(camera, set, radius);
@@ -149,6 +153,7 @@ namespace VoxelRacer
             }
             foreach(var batch in batches.Values)if(batch.Count>0)VisibleBatchCount++;
             PrepareHorizonFoliage(camera, set, pathRevision);
+            PrepareTropicalForest(camera, set);
         }
 
         private static int SceneryTileExtent(float radius) => Mathf.CeilToInt(radius / TileSize) + 1;
@@ -167,7 +172,8 @@ namespace VoxelRacer
             try
             {
                 Random.InitState(unchecked(key.x*73856093 ^ key.y*19349663 ^ set.distantScenerySeed));
-                for(int i=0;i<set.distantPropsPerTile;i++)
+                bool coordinatedForest=road.trackDefinition != null && road.trackDefinition.landscape != null && road.trackDefinition.landscape.forestPalette != null;
+                for(int i=0;i<(coordinatedForest?0:set.distantPropsPerTile);i++)
                 {
                     var entry=set.Choose(); if(entry==null) break;
                     float scale=VoxelScenerySet.ChooseScale(entry);
@@ -178,6 +184,7 @@ namespace VoxelRacer
                         key.y*TileSize+Random.Range(footprint,TileSize-footprint));
                     float clearance=road.roadWidth*.5f+Mathf.Max(entry.maximumRoadDistance,entry.roadClearance)+footprint+2;
                     if(samples.WithinClearance(pos, clearance)) continue;
+                    if(!samples.AllowsLandscape(pos, footprint, road)) continue;
                     if(Random.value>set.PlacementDensity(pos)) continue;
                     bool blocked=false;
                     foreach(var other in result)
@@ -210,9 +217,11 @@ namespace VoxelRacer
                         float footprint=mesh.bounds.extents.magnitude*scale;
                         Vector3 position=new(key.x*TileSize+Random.Range(footprint,TileSize-footprint),0,
                             key.y*TileSize+Random.Range(footprint,TileSize-footprint));
-                        if(Random.value>foliage.Density(position))continue;
+                        var landscape=road.trackDefinition!=null?road.trackDefinition.landscape:null;
+                        if(Random.value>foliage.Density(position)*(landscape!=null?landscape.UndergrowthDensity(position):1))continue;
                         float clearance=road.roadWidth*.5f+foliage.roadsideDistance+footprint+2;
                         if(samples.WithinClearance(position, clearance))continue;
+                        if(!samples.AllowsLandscape(position, footprint, road,true))continue;
                         var matrix=Matrix4x4.TRS(position,Quaternion.Euler(0,Random.Range(0,360f),0),Vector3.one*scale);
                         result.Add(new Prop {mesh=mesh,material=foliage.material,matrix=matrix,
                             bounds=new Bounds(matrix.MultiplyPoint3x4(mesh.bounds.center),Vector3.one*mesh.bounds.size.magnitude*scale),maximumDistance=foliage.drawDistance});
@@ -223,6 +232,6 @@ namespace VoxelRacer
             var tileBounds=result.Count>0?result[0].bounds:new Bounds(new Vector3(key.x*TileSize,0,key.y*TileSize),Vector3.zero);
             return new Tile(result, tileBounds);
         }
-        private void OnDisable() { tiles.Clear(); openingScenery=null; batches.Clear(); ClearHorizonFoliage(); lastSet=null; CachedPropCount=VisiblePropCount=VisibleBatchCount=0; }
+        private void OnDisable() { tiles.Clear(); openingScenery=null; batches.Clear(); ClearHorizonFoliage(); ClearTropicalForest(); lastSet=null; CachedPropCount=VisiblePropCount=VisibleBatchCount=VisibleRoadsidePropCount=0; }
     }
 }

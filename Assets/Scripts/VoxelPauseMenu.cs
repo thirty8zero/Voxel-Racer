@@ -123,6 +123,28 @@ namespace VoxelRacer
             VoxelLoadingScreen.LoadScene(buildIndex);
         }
 
+        private void SkipToNextBoss()
+        {
+            if (!CanUseDeveloperActions) return;
+            var nextBoss = VoxelTrackProgressState.NextBossTrack;
+            if (nextBoss == null)
+            {
+                devFeedback.text = "NO NEXT BOSS IN THIS CAMPAIGN";
+                return;
+            }
+            int buildIndex = SceneUtility.GetBuildIndexByScenePath("Assets/Scenes/" + nextBoss.raceSceneName + ".unity");
+            if (buildIndex < 0)
+            {
+                devFeedback.text = "BOSS RACE SCENE IS UNAVAILABLE";
+                Debug.LogError("Race scene is not enabled in Build Settings: " + nextBoss.raceSceneName);
+                return;
+            }
+            VoxelCarRunState.Capture(target);
+            VoxelTrackProgressState.AdvanceToNextBossTrack();
+            SetPaused(false);
+            VoxelLoadingScreen.LoadScene(buildIndex);
+        }
+
         private bool CanUseDeveloperActions => paused && devPage != null && devPage.activeSelf && CanUseDeveloperTarget;
 
         private bool CanUseDeveloperTarget =>
@@ -242,9 +264,10 @@ namespace VoxelRacer
             reset.GetComponentInChildren<Text>().color = new Color(1f, .55f, .52f);
             VoxelMenuUi.CreateText(settings, "Reset Run Description", "CLEARS CASH, UPGRADES AND PROGRESS\nRETURNS TO MAIN MENU", 20,
                 TextAnchor.MiddleCenter, centre, new Vector2(0f, -416f), new Vector2(648f, 40f)).color = muted;
-            CreateDevAction("Skip Mission Button", "SKIP MISSION", "GARAGE BEFORE NEXT MISSION - NO COMPLETION PAYOUT", 140, SkipMission);
-            CreateDevAction("Restore Health Button", "RESTORE FULL HEALTH", "INSTANT BODY, TYRE AND ARMOUR REPAIR", -10, RestoreHealth);
-            CreateDevAction("Give All Upgrades Button", "GIVE ALL UPGRADES", "HIGHEST COMPATIBLE LEVELS - FREE", -160, GiveAllUpgrades);
+            CreateDevAction("Skip Mission Button", "SKIP MISSION", "GARAGE BEFORE NEXT MISSION - NO COMPLETION PAYOUT", 180, SkipMission);
+            CreateDevAction("Skip To Next Boss Button", "SKIP TO NEXT BOSS", "LOAD NEXT BOSS MISSION - NO COMPLETION PAYOUT", 60, SkipToNextBoss);
+            CreateDevAction("Restore Health Button", "RESTORE FULL HEALTH", "INSTANT BODY, TYRE AND ARMOUR REPAIR", -60, RestoreHealth);
+            CreateDevAction("Give All Upgrades Button", "GIVE ALL UPGRADES", "HIGHEST COMPATIBLE LEVELS - FREE", -180, GiveAllUpgrades);
             devFeedback = VoxelMenuUi.CreateText(devPage.transform, "DEV Feedback", string.Empty, 24,
                 TextAnchor.MiddleCenter, centre, new Vector2(0, -282), new Vector2(648, 40));
             devFeedback.color = new Color(.55f, 1f, .65f);
@@ -263,11 +286,11 @@ namespace VoxelRacer
             void CreateDevAction(string name, string label, string description, float y, UnityEngine.Events.UnityAction action)
             {
                 var button = VoxelMenuUi.CreateButton(devPage.transform, name, label, 36,
-                    centre, new Vector2(0, y), new Vector2(648, 90), action);
+                    centre, new Vector2(0, y), new Vector2(648, 76), action);
                 button.image.color = new Color(.10f, .16f, .22f);
                 button.GetComponentInChildren<Text>().color = cyan;
                 VoxelMenuUi.CreateText(devPage.transform, name + " Description", description, 19,
-                    TextAnchor.MiddleCenter, centre, new Vector2(0, y - 65), new Vector2(648, 28)).color = muted;
+                    TextAnchor.MiddleCenter, centre, new Vector2(0, y - 53), new Vector2(648, 28)).color = muted;
             }
         }
 

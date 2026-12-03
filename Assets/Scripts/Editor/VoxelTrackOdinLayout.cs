@@ -28,7 +28,7 @@ namespace VoxelRacer.Editor
                 attributes.Add(new InlineEditorAttribute(InlineEditorModes.FullEditor,InlineEditorObjectFieldModes.Hidden));
                 attributes.Add(new HideLabelAttribute());
             }
-            if(name=="missionTuning" || name=="scenerySet") attributes.Add(new InlineEditorAttribute());
+            if(name=="missionTuning" || name=="scenerySet" || name=="landscape") attributes.Add(new InlineEditorAttribute());
             if(Section(typeof(VoxelTrackDefinition), name)=="Time Of Day" && name!="nightTime")
                 attributes.Add(new ShowIfAttribute("nightTime"));
             if(name=="horizonSunEnabled") attributes.Add(new LabelTextAttribute("Sun / Moon Enabled"));

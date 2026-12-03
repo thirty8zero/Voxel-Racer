@@ -542,11 +542,18 @@ namespace VoxelRacer
                 -halfWidth, halfWidth, -.28f, 0f, VoxelRacerBootstrap.RoadMaterial);
             var roadProperties = new MaterialPropertyBlock();
             roadProperties.SetFloat("_UseRoadUV", 1f);
+            roadProperties.SetFloat("_RoadHalfWidth", halfWidth);
             asphalt.GetComponent<MeshRenderer>().SetPropertyBlock(roadProperties);
-            VoxelRoadStripMesh.Create("Left Shoulder", segment, frames, data.startDistance, sliceLength,
+            var leftShoulder = VoxelRoadStripMesh.Create("Left Shoulder", segment, frames, data.startDistance, sliceLength,
                 -halfWidth - .55f, -halfWidth, -.17f, .01f, VoxelRacerBootstrap.ShoulderMaterial);
-            VoxelRoadStripMesh.Create("Right Shoulder", segment, frames, data.startDistance, sliceLength,
+            var rightShoulder = VoxelRoadStripMesh.Create("Right Shoulder", segment, frames, data.startDistance, sliceLength,
                 halfWidth, halfWidth + .55f, -.17f, .01f, VoxelRacerBootstrap.ShoulderMaterial);
+            if (HasNaturalRoadEdges)
+            {
+                roadProperties.SetFloat("_Shoulder", 1f);
+                leftShoulder.GetComponent<MeshRenderer>().SetPropertyBlock(roadProperties);
+                rightShoulder.GetComponent<MeshRenderer>().SetPropertyBlock(roadProperties);
+            }
             float laneWidth = roadWidth / Mathf.Max(1, laneCount);
             for (int line = 1; line < laneCount; line++)
             {
@@ -555,7 +562,7 @@ namespace VoxelRacer
                     CreatePlacedBlock("Lane Dash", segment, EvaluateSegment(data, distance), offset, 0.02f, new Vector3(0.16f, 0.035f, 2.8f), VoxelRacerBootstrap.LineMaterial);
             }
             // White shoulders already define the road edge; coloured shoulders retain dashes.
-            if (VoxelRacerBootstrap.ShoulderMaterial.color != Color.white)
+            if (!HasNaturalRoadEdges && VoxelRacerBootstrap.ShoulderMaterial.color != Color.white)
             {
                 float edgeOffset = roadWidth * 0.5f - 0.12f;
                 for (float distance = 2.5f; distance < segmentLength; distance += 5f)
@@ -570,6 +577,8 @@ namespace VoxelRacer
                 CreateCactus(segment, data);
             CreateAdditionalScenery(segment, data);
             CreateScenerySet(segment, data);
+            if (trackDefinition != null && trackDefinition.landscape != null)
+                segment.gameObject.AddComponent<VoxelRoadsideInstances>().Capture();
             // Sampling this chunk directly avoids Evaluate's look-ahead appending path-only
             // chunks during the initial visual build, which would leave gaps in the road.
             VoxelDesertGroundCover.Build(segment, this, data.startDistance, distance => EvaluateSegment(data, distance), path.creek);
@@ -619,6 +628,7 @@ namespace VoxelRacer
             position.y = -0.27f;
             continuousGround.rotation = Quaternion.identity;
             RefreshCreekGround(position);
+            RefreshLandscape();
         }
 
         private static GameObject CreatePlacedBlock(string name, Transform parent, VoxelTrackPose pose,
@@ -688,6 +698,21 @@ namespace VoxelRacer
 
         private void CreateScenerySet(Transform segment, RoadSegment data)
         {
+            var profile = trackDefinition != null ? trackDefinition.landscape : null;
+            // The coordinated forest owns all tree distances so a plant cannot change position at a chunk/LOD handoff.
+            if (profile != null && profile.forestPalette != null) return;
+            if (profile == null) { CreateScenerySetContents(segment, data); return; }
+            var saved = Random.state;
+            try
+            {
+                Random.InitState(unchecked(profile.scenerySeed ^ data.index * 73856093));
+                CreateScenerySetContents(segment, data);
+            }
+            finally { Random.state = saved; }
+        }
+
+        private void CreateScenerySetContents(Transform segment, RoadSegment data)
+        {
             var set = trackDefinition != null ? trackDefinition.scenerySet : null;
             if (set == null) return;
             var occupied = new List<VoxelSceneryInstance>(GetComponentsInChildren<VoxelSceneryInstance>(true));
@@ -706,6 +731,7 @@ namespace VoxelRacer
                 {
                     var pose = EvaluateSegment(data, Random.Range(segmentLength * .05f, segmentLength * .95f));
                     Vector3 position = pose.position + pose.right * (Random.value < .5f ? -1 : 1) * Random.Range(min, max);
+                    if (!AllowsLandscapePlacement(position, radius)) continue;
                     if (data.creek != null && data.creek.Overlaps(position, radius)) continue;
                     if (Random.value > set.PlacementDensity(position)) continue;
                     bool overlaps = false;
@@ -717,7 +743,7 @@ namespace VoxelRacer
                     if (overlaps) continue;
                     var instance = VoxelScenerySet.Spawn(entry, segment, position, scale);
                     occupied.Add(instance.GetComponent<VoxelSceneryInstance>());
-                    VoxelSpawnScaleIn.Play(instance);
+                    if (trackDefinition.landscape == null) VoxelSpawnScaleIn.Play(instance);
                     break;
                 }
             }
@@ -740,6 +766,12 @@ namespace VoxelRacer
                 float side = Random.value < 0.5f ? -1f : 1f;
                 VoxelTrackPose pose = EvaluateSegment(data, Random.Range(segmentLength * 0.05f, segmentLength * 0.95f));
                 scenery.transform.position = pose.position + pose.right * side * Random.Range(minimumOffset, maximumOffset);
+                if (!AllowsLandscapePlacement(scenery.transform.position, 1.5f))
+                {
+                    scenery.SetActive(false);
+                    if (Application.isPlaying) Destroy(scenery); else DestroyImmediate(scenery);
+                    continue;
+                }
                 scenery.transform.localRotation = Quaternion.Euler(0f, Random.Range(0f, 360f), 0f);
                 scenery.transform.localScale *= Random.Range(trackDefinition.minimumSceneryScale, trackDefinition.maximumSceneryScale);
                 if (data.creek != null && data.creek.Overlaps(scenery.transform.position, 1.5f))

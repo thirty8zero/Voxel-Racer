@@ -111,7 +111,12 @@ namespace VoxelRacer.Editor
             if(type==typeof(VoxelEnemyVehicleTuning) && name=="psychoBug")
             {group="Advanced Driving";attributes.Add(new InlineEditorAttribute());}
             if(type==typeof(VoxelEnemyVehicleTuning) && (group=="Movement" || group=="Evasive Lane Change"))
-                attributes.Add(new HideIfAttribute("@psychoBug != null"));
+            {
+                // Advanced driving replaces phase speeds, but Configure still reads
+                // the vehicle's spawn range before handing movement to that controller.
+                if(name!="minimumSpawnSpeedMultiplier" && name!="maximumSpawnSpeedMultiplier")
+                    attributes.Add(new HideIfAttribute("@psychoBug != null"));
+            }
             if(type==typeof(VoxelPsychoBugTuning))
             {
                 if(group=="Side Ram" && name!="sideRamEnabled") attributes.Add(new ShowIfAttribute("sideRamEnabled"));

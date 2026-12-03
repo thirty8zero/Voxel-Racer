@@ -65,24 +65,30 @@ namespace VoxelRacer.Editor
                 var bossSource = Resources.Load<VoxelBossDefinition>("Bosses/RedVanBoss");
                 snapshots[bossSource] = EditorJsonUtility.ToJson(bossSource);
 
-                foreach (string name in new[] { "BlackInterceptorTuning", "BI_MineLayerTuning", "PsychoBugEnemyTuning", "RadarInterceptorTuning" })
+                foreach (string name in new[] { "BlackInterceptorTuning", "BI_MineLayerTuning", "PsychoBugEnemyTuning", "JungleRaiderTuning", "RadarInterceptorTuning" })
                 foreach (string mode in new[] { "Basic", "Thump", "Hostile", "HealthOnly", "MissileDirect", "MissileSplash", "RearRam", "LeftRam", "RightRam", "BoostRam", "PloughRam", "SpikeRam", "Mixed", "Completion", "AlreadyStripped" })
                 {
                     if ((mode == "Completion" || mode == "AlreadyStripped") && name == "RadarInterceptorTuning") continue;
                     RunCase(sources.Single(t => t.name == name), mode, track.obstacleCarTuning, null, false);
                 }
                 RunCase(Resources.Load<VoxelEnemyVehicleTuning>("EnemyVehicles/BlackInterceptorTuning"), "Boss", track.obstacleCarTuning, bossSource, false);
+                foreach (var boss in Resources.LoadAll<VoxelBossDefinition>("Bosses").Where(b => b.bossPrefab != null))
+                {
+                    snapshots[boss] = EditorJsonUtility.ToJson(boss);
+                    foreach (string mode in new[] { "RearRam", "LeftRam", "RightRam", "BoostRam", "PloughRam", "SpikeRam" })
+                        RunCase(sources.Single(t => t.name == "BlackInterceptorTuning"), mode, track.obstacleCarTuning, boss, false);
+                }
                 foreach (var source in track.obstacleCarTuning.CivilianVehiclePool)
                     RunCase(source, "CivilianWeapon", track.obstacleCarTuning, null, true);
                 RunCase(track.obstacleCarTuning.CivilianVehiclePool[0], "CivilianRam", track.obstacleCarTuning, null, true);
-                foreach (string name in new[] { "BlackInterceptorTuning", "BI_MineLayerTuning", "PsychoBugEnemyTuning", "RadarInterceptorTuning" })
+                foreach (string name in new[] { "BlackInterceptorTuning", "BI_MineLayerTuning", "PsychoBugEnemyTuning", "JungleRaiderTuning", "RadarInterceptorTuning" })
                 foreach (string mode in new[] { "FinishWeaponSurvivor", "FinishWeaponKill", "FinishDestruction", "FinishRearRam", "FinishSideRam", "FinishRamSurvivor", "FinishMissileSurvivor", "FinishMissileKill", "FinishOtherSource" })
                 {
                     if (name == "RadarInterceptorTuning" && mode == "FinishRamSurvivor") continue;
                     RunCase(sources.Single(t => t.name == name), mode, track.obstacleCarTuning, null, false);
                 }
                 foreach (var pair in snapshots) Check(pair.Value == EditorJsonUtility.ToJson(pair.Key), "Authored tuning changed: " + pair.Key.name);
-                report.Insert(0, "PASS (Play Mode controlled simulation): " + report.Count + " authored-model cases. Destructible-only original counts; all ordinary enemy and Radar death paths; protected structures; body-first removal; capped physical debris; unchanged damage/rewards and duplicate guards; rear ram kills pitch end over end; left/right kills retain outward barrel rolls with 50% extra forward carry; fixed spin axes and consistent flight at 30/60/120 FPS and 250ms steps on 0/63/180-degree headings; weapon/civilian motion unchanged; no live-damage floor or restored voxels; authored tuning and gameplay state preserved.");
+                report.Insert(0, "PASS (Play Mode controlled simulation): " + report.Count + " authored-model cases. Destructible-only original counts; all ordinary enemy and Radar death paths; protected structures; body-first removal; capped physical debris; unchanged damage/rewards and duplicate guards; rear ram kills pitch end over end; left/right kills retain outward barrel rolls with 50% extra forward carry; fixed spin axes and consistent flight at 30/60/120 FPS and 250ms steps on 0/63/180-degree headings; boss ram kills retain normal destruction flight without the added flip/roll; weapon/civilian motion unchanged; no live-damage floor or restored voxels; authored tuning and gameplay state preserved.");
             }
             catch (Exception error) { report.Insert(0, "FAIL: " + error); Debug.LogException(error); }
             finally
@@ -103,7 +109,7 @@ namespace VoxelRacer.Editor
             {
                 var existingRoots = scene.GetRootGameObjects().ToHashSet();
                 var assets = new List<Object>();
-                string label = source.displayName + "/" + mode;
+                string label = source.displayName + "/" + (bossSource != null ? bossSource.name + "/" : string.Empty) + mode;
                 try
                 {
                     VoxelPloughUpgradeState.BeginNewRun(); VoxelWheelSpikeUpgradeState.BeginNewRun();
@@ -132,6 +138,8 @@ namespace VoxelRacer.Editor
                     {
                         var boss = Object.Instantiate(bossSource); assets.Add(boss); boss.entranceDuration = 0;
                         boss.onDestroyVoxelsRemoved = boss.maximumDestructionDebris = 8;
+                        // Isolate the lethal ram's wreck flight from pre-death carving.
+                        if (mode.EndsWith("Ram")) boss.ramDamageVoxelsMin = boss.ramDamageVoxelsMax = 0;
                         tuning.modelPrefab = boss.bossPrefab; tuning.voxelHealth = boss.voxelHealth;
                         tuning.vehicleHealth = 1; tuning.playerRamDamage = boss.playerRamDamage; tuning.destructionScore = 0;
                         enemy = vehicle.AddComponent<VoxelEnemyCar>(); enemy.enabled = false;
@@ -151,6 +159,9 @@ namespace VoxelRacer.Editor
                         else obstacle.Configure(player, traffic, true, null, 10, 0, -1, tuning);
                         obstacle.Defeated += _ => callbacks++;
                     }
+                    // El Bicho's body can only take a lethal ram after its hoppers
+                    // are gone. Exercise that exposed-body path in this flight test.
+                    if (bossSource != null && mode.EndsWith("Ram")) Set(enemy, "bichoRig", null);
                     var pieces = vehicle.GetComponentsInChildren<MeshRenderer>(true)
                         .Where(r => r.GetComponentInParent<VoxelEnemyHealthBar>() == null).ToArray();
                     var destructible = pieces.Where(r => r.GetComponentInParent<VoxelIndestructiblePart>() == null && r.enabled && r.gameObject.activeInHierarchy).ToArray();
@@ -236,6 +247,12 @@ namespace VoxelRacer.Editor
                     if (bossSource != null) expected = original - Mathf.Min(8, Mathf.FloorToInt(original * tuning.maximumExplosionVoxelRemovalPercent));
                     // The boss's voxel HP absorbs its one lethal bullet without losing a piece.
                     if (civilian && mode == "CivilianRam") Check(Count() >= original - traffic.obstacleDamageVoxelsMax && Count() <= original - traffic.obstacleDamageVoxelsMin, label + ": civilian ram changed");
+                    // Actual damage may already peel a smaller model below the wreck cap (for
+                    // example a boosted ram). Cleanup must not restore those missing pieces.
+                    // HealthOnly still proves the exact cap from an otherwise intact model;
+                    // AlreadyStripped proves preservation of an explicitly smaller remainder.
+                    else if (!civilian && bossSource == null && mode != "HealthOnly" && mode != "AlreadyStripped")
+                        Check(Count() <= expected, label + ": expected at most " + expected + " destructible pieces, got " + Count());
                     else Check(Count() == expected, label + ": expected " + expected + " destructible pieces, got " + Count());
                     Check(protectedPieces.All(r => r.gameObject.activeInHierarchy), label + ": protected structure removed");
                     if (!civilian && bossSource == null && mode != "AlreadyStripped")
@@ -253,14 +270,14 @@ namespace VoxelRacer.Editor
                         Check(scene.GetRootGameObjects().SelectMany(go => go.GetComponentsInChildren<VoxelDebris>()).Count() == 8, label + ": debris budget ignored");
                     }
                     CheckRamWreckMotion((object)enemy ?? obstacle, player, direction,
-                        !civilian && (mode.EndsWith("Ram") || mode == "Mixed"), label);
-                    if (mode == "Basic" || mode == "HealthOnly")
+                        bossSource == null && !civilian && (mode.EndsWith("Ram") || mode == "Mixed"), label);
+                    if (mode == "Basic" || mode == "HealthOnly" || bossSource != null)
                     {
                         Vector3 weaponVelocity = (Vector3)((object)enemy ?? obstacle).GetType().GetField("velocity", Private)
                             .GetValue((object)enemy ?? obstacle);
                         float normalLift = enemy != null ? tuning.explosionUpwardForce : traffic.launchUpwardForce;
                         Check(Mathf.Abs(weaponVelocity.y - normalLift) < .001f,
-                            label + ": weapon kill lost its normal upward destruction force");
+                            label + ": normal destruction lost its authored upward force");
                     }
                     int score = mission.Points, count = Count(), callbackCount = callbacks;
                     if (enemy != null)

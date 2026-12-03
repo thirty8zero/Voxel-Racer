@@ -36,12 +36,64 @@ namespace VoxelRacer.Editor
         }
 
         [MenuItem("Tools/Voxel Racer/Pause Menu/Validate Mission Skip in Play Mode")]
-        public static void Run()
+        public static void Run() => Start(false);
+
+        [MenuItem("Tools/Voxel Racer/Pause Menu/Validate Next Boss Skip in Play Mode")]
+        public static void RunBossSkip() => Start(true);
+
+        private static void Start(bool bossOnly)
         {
             Check(!EditorApplication.isPlayingOrWillChangePlaymode && SceneManager.GetActiveScene().name == "MainMenu",
                 "Start mission-skip validation from MainMenu in Edit Mode.");
+            SessionState.SetBool(Pending + ".BossOnly", bossOnly);
             SessionState.SetBool(Pending, true);
             EditorApplication.isPlaying = true;
+        }
+
+        [MenuItem("Tools/Voxel Racer/Pause Menu/Validate Next Boss Navigation")]
+        public static void RunBossNavigation()
+        {
+            Check(!Application.isPlaying, "Run navigation validation in Edit Mode.");
+            using var state = new VoxelGarageUpgradeDockValidation.SavedState();
+            var authored = VoxelTrackSequence.Load();
+            string before = EditorJsonUtility.ToJson(authored);
+            var qa = ScriptableObject.CreateInstance<VoxelTrackSequence>();
+            try
+            {
+                var bosses = authored.tracks.Where(t => t != null && t.isBossLevel).Distinct().ToArray();
+                var ordinary = authored.tracks.First(t => t != null && !t.isBossLevel);
+                Check(bosses.Length >= 2, "Validation requires the campaign's two boss missions.");
+                typeof(VoxelTrackProgressState).GetField("sequence", Static).SetValue(null, qa);
+                typeof(VoxelTrackProgressState).GetField("currentTrackIndex", Static).SetValue(null, 0);
+                qa.tracks = new[] { ordinary, null, bosses[0], ordinary, bosses[1] };
+                qa.loopSequence = false;
+                Check(VoxelTrackProgressState.NextBossTrack == bosses[0] && VoxelTrackProgressState.CurrentTrackIndex == 0,
+                    "Boss lookup advanced the campaign or missed a boss after a null slot.");
+                Check(VoxelTrackProgressState.AdvanceToNextBossTrack() == bosses[0] && VoxelTrackProgressState.CurrentTrackIndex == 2,
+                    "Boss skip missed the first boss.");
+                Check(VoxelTrackProgressState.AdvanceToNextBossTrack() == bosses[1] && VoxelTrackProgressState.CurrentTrackIndex == 4,
+                    "Boss skip replayed the current boss or failed to skip normal missions.");
+                Check(VoxelTrackProgressState.NextBossTrack == null && VoxelTrackProgressState.AdvanceToNextBossTrack() == null &&
+                    VoxelTrackProgressState.CurrentTrackIndex == 4, "Non-looping final boss advanced or restarted.");
+                qa.loopSequence = true;
+                Check(VoxelTrackProgressState.AdvanceToNextBossTrack() == bosses[0] && VoxelTrackProgressState.CurrentTrackIndex == 2,
+                    "Looping campaign did not wrap to its first boss.");
+                qa.tracks = new[] { bosses[0] };
+                typeof(VoxelTrackProgressState).GetField("currentTrackIndex", Static).SetValue(null, 0);
+                Check(VoxelTrackProgressState.AdvanceToNextBossTrack() == bosses[0], "Single looping boss could not replay next lap.");
+                qa.loopSequence = false;
+                Check(VoxelTrackProgressState.AdvanceToNextBossTrack() == null, "Single non-looping boss replayed.");
+                foreach (var tracks in new[] { new[] { ordinary, null, ordinary }, Array.Empty<VoxelTrackDefinition>(), null })
+                {
+                    qa.tracks = tracks; qa.loopSequence = true;
+                    Check(VoxelTrackProgressState.NextBossTrack == null && VoxelTrackProgressState.AdvanceToNextBossTrack() == null &&
+                        VoxelTrackProgressState.CurrentTrackIndex == 0, "Missing boss changed campaign progress.");
+                }
+                Check(EditorJsonUtility.ToJson(authored) == before, "Navigation edited the authored campaign.");
+                Directory.CreateDirectory("Temp/PauseMenu");
+                File.WriteAllText("Temp/PauseMenu/NextBossNavigation.txt", "PASS: first/next boss in campaign order, current-boss exclusion, null slots, read-only lookup, non-looping exhaustion, looping wrap, single-boss loops and empty/null/no-boss campaigns. Source sequence and saved run state preserved.");
+            }
+            finally { Object.DestroyImmediate(qa); }
         }
 
         private static void Changed(PlayModeStateChange state)
@@ -49,7 +101,7 @@ namespace VoxelRacer.Editor
             if (!SessionState.GetBool(Pending, false)) return;
             if (state == PlayModeStateChange.EnteredPlayMode)
             {
-                phase = testCase = 0; captured = false;
+                phase = 0; testCase = SessionState.GetBool(Pending + ".BossOnly", false) ? 3 : 0; captured = false;
                 phaseStarted = Time.realtimeSinceStartupAsDouble;
                 EditorApplication.update += Tick;
             }
@@ -85,10 +137,10 @@ namespace VoxelRacer.Editor
         private static void StartCase()
         {
             sequence.loopSequence = testCase != 2;
-            skippedIndex = testCase == 0 ? 0 : Array.FindLastIndex(sequence.tracks, t => t != null && t.isBossLevel);
+            skippedIndex = testCase == 0 || testCase == 3 ? 0 : Array.FindLastIndex(sequence.tracks, t => t != null && t.isBossLevel);
             Check(skippedIndex >= 0, "Boss track missing from sequence.");
             typeof(VoxelTrackProgressState).GetField("currentTrackIndex", Static).SetValue(null, skippedIndex);
-            nextIndex = VoxelTrackProgressState.NextTrackIndex;
+            nextIndex = testCase == 3 ? Array.IndexOf(sequence.tracks, VoxelTrackProgressState.NextBossTrack) : VoxelTrackProgressState.NextTrackIndex;
             VoxelCarRunState.BeginNewRun(VoxelCarSelectionState.GetSelectedOrDefault());
             VoxelCurrencyState.Add(1000000);
             Check(VoxelGunUpgradeState.TryPurchase(VoxelGunUpgradeState.LongGunTuning, 1), "QA gun purchase failed.");
@@ -139,6 +191,7 @@ namespace VoxelRacer.Editor
                     Check(car != null && !car.IsDestroyed, "No live player to skip with.");
                     if (VoxelStartCountdown.Active?.IsComplete != true || car.CurrentSpeed <= 0f) return;
                     Call(pause, "SkipMission");
+                    Call(pause, "SkipToNextBoss");
                     Check(!VoxelLoadingScreen.IsLoading, "Skip accepted outside pause.");
                     var pieces = car.GetComponentsInChildren<MeshRenderer>().Where(r =>
                         r.GetComponentInParent<VoxelIndestructiblePart>() == null &&
@@ -148,6 +201,9 @@ namespace VoxelRacer.Editor
                     pause.SetPaused(true);
                     Check(VoxelPauseMenu.IsPaused && Time.timeScale == 0 && AudioListener.pause, "Pause did not freeze the race.");
                     Check(!pause.GetComponentsInChildren<Button>().Any(b => b.name == "Skip Mission Button"), "Skip leaked onto the main page.");
+                    Call(pause, "SkipToNextBoss");
+                    Check(!VoxelLoadingScreen.IsLoading && VoxelTrackProgressState.CurrentTrackIndex == skippedIndex,
+                        "Boss skip accepted from the settings page without opening DEV.");
                     pause.GetComponentsInChildren<Button>().Single(b => b.name == "DEV Button").onClick.Invoke();
                     Check(pause.GetComponentsInChildren<Button>().Any(b => b.name == "DEV Back Button") &&
                         !pause.GetComponentsInChildren<Toggle>().Any(), "DEV page did not replace the settings page.");
@@ -156,7 +212,15 @@ namespace VoxelRacer.Editor
                     Check(VoxelPauseMenu.IsPaused && Time.timeScale == 0 && AudioListener.pause &&
                         pause.GetComponentsInChildren<Button>().Any(b => b.name == "Resume Button"), "Back resumed gameplay or lost settings.");
                     pause.GetComponentsInChildren<Button>().Single(b => b.name == "DEV Button").onClick.Invoke();
-                    var button = pause.GetComponentsInChildren<Button>().Single(b => b.name == "Skip Mission Button");
+                    var button = pause.GetComponentsInChildren<Button>().Single(b => b.name ==
+                        (testCase == 3 ? "Skip To Next Boss Button" : "Skip Mission Button"));
+                    if (testCase == 2)
+                    {
+                        pause.GetComponentsInChildren<Button>().Single(b => b.name == "Skip To Next Boss Button").onClick.Invoke();
+                        Check(!VoxelLoadingScreen.IsLoading && VoxelPauseMenu.IsPaused && VoxelTrackProgressState.CurrentTrackIndex == skippedIndex &&
+                            pause.GetComponentsInChildren<Text>().Any(t => t.text == "NO NEXT BOSS IN THIS CAMPAIGN"),
+                            "Final non-looping boss skip did not remain paused with feedback.");
+                    }
                     var mission = VoxelMissionProgress.Active;
                     foreach (string property in new[] { "IsComplete", "IsFailed" })
                     {
@@ -166,7 +230,7 @@ namespace VoxelRacer.Editor
                         Check(!VoxelLoadingScreen.IsLoading && VoxelPauseMenu.IsPaused, "Skip accepted after " + property);
                         typeof(VoxelMissionProgress).GetProperty(property).SetValue(mission, false);
                     }
-                    if (testCase == 0) button.onClick.Invoke();
+                    if (testCase == 0 || testCase == 3) button.onClick.Invoke();
                     else if (testCase == 1)
                     {
                         pause.SetPaused(false);
@@ -184,8 +248,9 @@ namespace VoxelRacer.Editor
                     Check(!mission.IsComplete && mission.TotalCurrencyEarned == 0 && VoxelCurrencyState.Balance == wallet, "Skip awarded completion rewards.");
                     Check(VoxelCarRunState.MissingVoxelCount == 5, "Skip failed to capture existing damage.");
                     button.onClick.Invoke();
-                    Check(VoxelTrackProgressState.CurrentTrackIndex == skippedIndex, "Skip advanced before the garage or accepted a duplicate.");
-                    phaseStarted = Time.realtimeSinceStartupAsDouble; phase = 2;
+                    Check(VoxelTrackProgressState.CurrentTrackIndex == (testCase == 3 ? nextIndex : skippedIndex),
+                        "Skip chose the wrong campaign position or accepted a duplicate.");
+                    phaseStarted = Time.realtimeSinceStartupAsDouble; phase = testCase == 3 ? 3 : 2;
                 }
                 else if (phase == 2)
                 {
@@ -222,13 +287,18 @@ namespace VoxelRacer.Editor
                         Check(Object.FindFirstObjectByType<VoxelBoostController>().ChargeCount == 2, "Next race lost dual boost charges.");
                     }
                     testCase++;
-                    if (testCase < 3) StartCase();
+                    if (testCase < 4) StartCase();
                     else { Load("MainMenu"); phase = 4; }
                 }
                 else if (phase == 4)
                 {
                     Check(EditorJsonUtility.ToJson(VoxelTrackSequence.Load()) == sourceBefore, "QA edited the authored sequence.");
-                    Finish(true, "PASS (Play Mode): DEV/Back navigation, full repair, and free highest compatible upgrades. Actual Shift+A input grants upgrades during gameplay and while paused; Shift+S skips during gameplay and from the pause settings page. Both Shift keys work; unmodified keys and completed/failed states cannot trigger shortcuts. Verified dual miniguns, Extended Door Armour on both sides, Gold Track Wheels, Star Wheel Spikes and Dual Boost. Lower-level replacement preserved damage, repeat grants reused mounts, and garage and next-race transitions retained cash, damage, and all upgrades. Verified mission skip for an ordinary mission and looping/non-looping final boss, with no completion rewards or duplicate advance.");
+                    if (SessionState.GetBool(Pending + ".BossOnly", false))
+                    {
+                        Finish(true, "PASS (Play Mode): actual DEV Skip To Next Boss button loaded the next boss briefing directly with cash, fitted right-slot gun and five missing body voxels intact; no completion payout, duplicate advance or lost pause/audio clocks. Unpaused/settings/completed/failed/loading guards checked. Original sequence and run state restored.");
+                        return;
+                    }
+                    Finish(true, "PASS (Play Mode): DEV/Back navigation, full repair, and free highest compatible upgrades. Actual Shift+A input grants upgrades during gameplay and while paused; Shift+S skips during gameplay and from the pause settings page. Both Shift keys work; unmodified keys and completed/failed states cannot trigger shortcuts. Verified dual miniguns, Extended Door Armour on both sides, Gold Track Wheels, Star Wheel Spikes and Dual Boost. Lower-level replacement preserved damage, repeat grants reused mounts, and garage and next-race transitions retained cash, damage, and all upgrades. Verified mission skip for an ordinary mission and looping/non-looping final boss, with no completion rewards or duplicate advance. Skip To Next Boss loads the next boss briefing directly with cash, right-slot gun and damage intact, no completion payout and restored pause/audio clocks; settings/unpaused/completed/failed and duplicate clicks are guarded. No remaining boss in a non-looping campaign keeps DEV paused with feedback.");
                 }
             }
             catch (Exception error) { Finish(false, "FAIL: " + error); }
@@ -316,7 +386,10 @@ namespace VoxelRacer.Editor
                 Application.runInBackground = background; captured = false;
             }
             if (sequence != null) Object.Destroy(sequence);
-            Directory.CreateDirectory("Temp/PauseMenu"); File.WriteAllText("Temp/PauseMenu/MissionSkipValidation.txt", report);
+            Directory.CreateDirectory("Temp/PauseMenu");
+            File.WriteAllText("Temp/PauseMenu/" + (SessionState.GetBool(Pending + ".BossOnly", false)
+                ? "NextBossSkipPlayValidation.txt" : "MissionSkipValidation.txt"), report);
+            SessionState.SetBool(Pending + ".BossOnly", false);
             if (success) Debug.Log(report); else Debug.LogError(report);
             EditorApplication.isPlaying = false;
         }

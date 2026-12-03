@@ -588,7 +588,8 @@ namespace VoxelRacer
                 + Vector3.up * Tuning.explosionUpwardForce;
             if (ramKillPending)
             {
-                ramWreckMotion.Begin(target, impactDirection, currentSpeed, ref velocity);
+                if (!IsBoss)
+                    ramWreckMotion.Begin(target, impactDirection, currentSpeed, ref velocity);
                 ramKillPending = false;
                 if (ramWreckMotion.Active && rearRamWobble != null) rearRamWobble.enabled = false;
             }

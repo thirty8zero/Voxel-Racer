@@ -1,0 +1,88 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 07394bb6d5f480544afe485e3e889d01, type: 3}
+  m_Name: TropicalScenerySet
+  m_EditorClassIdentifier: Assembly-CSharp::VoxelRacer.VoxelScenerySet
+  minimumPerSegment: 52
+  maximumPerSegment: 66
+  distantSceneryEnabled: 1
+  distantSceneryDistance: 330
+  distantPropsPerTile: 14
+  distantScenerySeed: 7419
+  groundCover: {fileID: 11400000, guid: 7db58e8089edd0c4dab1651d7ba661f7, type: 2}
+  clustering: 0.18
+  clusterSize: 38
+  entries:
+  - prefab: {fileID: 6859106526582128703, guid: 75c49c9042c67894e9930720dd132ed0, type: 3}
+    weight: 1.25
+    scaleRange: {x: 0.8, y: 1.2}
+    roadClearance: 1.4
+    maximumRoadDistance: 65
+    radius: 3.1
+    spacing: 0.15
+    randomRotation: 1
+  - prefab: {fileID: 293226985080576021, guid: 3cf3b097957e1a340a9bf05a952dd556, type: 3}
+    weight: 1.25
+    scaleRange: {x: 0.8, y: 1.2}
+    roadClearance: 1.4
+    maximumRoadDistance: 65
+    radius: 3.1
+    spacing: 0.15
+    randomRotation: 1
+  - prefab: {fileID: 2594691662248238153, guid: 2316155ac401f1640b52ead5a6507299, type: 3}
+    weight: 1.25
+    scaleRange: {x: 0.8, y: 1.2}
+    roadClearance: 1.4
+    maximumRoadDistance: 65
+    radius: 3.1
+    spacing: 0.15
+    randomRotation: 1
+  - prefab: {fileID: 1049654431008481819, guid: d3c50a25729203447b0d84883209f276, type: 3}
+    weight: 1.25
+    scaleRange: {x: 0.8, y: 1.2}
+    roadClearance: 1.4
+    maximumRoadDistance: 65
+    radius: 3.1
+    spacing: 0.15
+    randomRotation: 1
+  - prefab: {fileID: 908622707384105966, guid: 730d27027f16f5f4aa0d8833ffb06143, type: 3}
+    weight: 1.7
+    scaleRange: {x: 0.8, y: 1.2}
+    roadClearance: 1.4
+    maximumRoadDistance: 65
+    radius: 4.6
+    spacing: 0.15
+    randomRotation: 1
+  - prefab: {fileID: 5659156816064426712, guid: dba2997a253798540939d808fe214fa0, type: 3}
+    weight: 1.7
+    scaleRange: {x: 0.8, y: 1.2}
+    roadClearance: 1.4
+    maximumRoadDistance: 65
+    radius: 4.6
+    spacing: 0.15
+    randomRotation: 1
+  - prefab: {fileID: 7818951907587413251, guid: cbfebb1d61a5da74fb91115203767b0f, type: 3}
+    weight: 1.7
+    scaleRange: {x: 0.8, y: 1.2}
+    roadClearance: 1.4
+    maximumRoadDistance: 65
+    radius: 4.6
+    spacing: 0.15
+    randomRotation: 1
+  - prefab: {fileID: 2657664734149473815, guid: 427971ebfb0d95043ad6fb104870c324, type: 3}
+    weight: 1.2
+    scaleRange: {x: 0.8, y: 1.2}
+    roadClearance: 0.8
+    maximumRoadDistance: 65
+    radius: 2.4
+    spacing: 0.15
+    randomRotation: 1

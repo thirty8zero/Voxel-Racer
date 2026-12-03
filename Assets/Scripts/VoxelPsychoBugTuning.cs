@@ -1,18 +1,22 @@
 using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace VoxelRacer
 {
     /// <summary>Optional advanced driving module; identity, model and durability remain on the enemy tuning.</summary>
     [CreateAssetMenu(menuName = "Voxel Racer/Enemies/Psycho Bug Behaviour", fileName = "PsychoBugBehaviour")]
-    public sealed class VoxelPsychoBugTuning : ScriptableObject
+    public sealed class VoxelPsychoBugTuning : ScriptableObject, ISerializationCallbackReceiver
     {
         [Header("Movement")]
         [Min(.05f)] public float decisionInterval = .2f;
         [Min(0)] public float acceleration = 28f;
         [Min(0)] public float braking = 38f;
         [Min(0)] public float maximumSpeedMultiplier = 1.35f;
-        [Tooltip("Independent cruising speed as a fraction of the player's normal top speed. Player braking does not lower this speed; traffic can still make the Bug brake.")]
-        [Min(0)] public float cruiseSpeedMultiplier = .95f;
+        [Tooltip("Minimum cruising multiplier of the player's engine-adjusted normal top speed. Each enemy rolls once at spawn between Min and Max; traffic and attack manoeuvres can override cruising.")]
+        [FormerlySerializedAs("cruiseSpeedMultiplier")]
+        [Min(0)] public float minimumCruiseSpeedMultiplier = .95f;
+        [Tooltip("Maximum cruising multiplier, sampled once per spawn. Equal Min and Max retain a fixed cruise speed. Player braking does not lower the cruise target; traffic can still force a stop.")]
+        [Min(0)] public float maximumCruiseSpeedMultiplier = -1f;
         [Tooltip("Minimum forward cruising/shooting speed in m/s. Fast ram returns use a temporary attack-only reverse; ordinary ram returns may brake to minimumRamSpeed. Obstacles can still force a stop.")]
         [Min(0)] public float minimumDrivingSpeed = 6f;
         [Min(0)] public float positioningSpeed = 28f;
@@ -114,10 +118,23 @@ namespace VoxelRacer
         [Tooltip("Brief acceleration burst while dodging, or when no adjacent lane is safe. Traffic braking still takes priority.")]
         [Min(0)] public float damageEscapeDuration = .45f;
         [Min(0)] public float damageEscapeSpeedMultiplier = 1.25f;
+        [Tooltip("Chance that a damage reaction holds its current lane and accelerates instead of attempting a dodge. Zero preserves the original Psycho Bug behaviour. Traffic safety still takes priority.")]
+        [Range(0, 1)] public float damageEscapeHoldLaneChance;
+
+        public void OnBeforeSerialize() { }
+        public void OnAfterDeserialize()
+        {
+            // Old behaviour assets contain only cruiseSpeedMultiplier. Its value
+            // migrates to Min; an absent Max must retain that same fixed speed.
+            if (maximumCruiseSpeedMultiplier < 0f)
+                maximumCruiseSpeedMultiplier = minimumCruiseSpeedMultiplier;
+        }
 
 #if UNITY_EDITOR
         private void OnValidate()
         {
+            minimumCruiseSpeedMultiplier = Mathf.Max(0f, minimumCruiseSpeedMultiplier);
+            maximumCruiseSpeedMultiplier = Mathf.Max(minimumCruiseSpeedMultiplier, maximumCruiseSpeedMultiplier);
             maximumShootingDuration = Mathf.Max(minimumShootingDuration, maximumShootingDuration);
             maximumAttackCooldown = Mathf.Max(minimumAttackCooldown, maximumAttackCooldown);
             sideRamDamageMax = Mathf.Max(sideRamDamageMin, sideRamDamageMax);

@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -16,13 +17,14 @@ namespace VoxelRacer.Editor
     public static class VoxelMissionBriefingPlayValidation
     {
         private const string Pending = "VoxelRacer.MissionBriefingPlayQA";
+        private const string RandomSnapshot = Pending + ".RandomState";
         private const string VolumePreference = "VoxelRacer.MasterVolume";
         private static int phase, oldIndex, wallet, missing;
         private static int phaseFrame;
         private static double began, phaseAt;
         private static bool oldBackground;
+        private static bool ownsState;
         private static VoxelGarageUpgradeDockValidation.SavedState saved;
-        private static UnityEngine.Random.State random;
         private static VoxelTrackDefinition nextTrack;
         private static Keyboard keyboard;
         private static string selectedCar;
@@ -49,6 +51,9 @@ namespace VoxelRacer.Editor
         private static float skipRequestedAt, skipTimer, skipPauseScale, skipPauseAlpha, skipPauseCountdown;
         private static double skipPausedAt;
         private static bool skipSawBlack, skipSawRoad, skipPauseTested, skipFadeCleared;
+        private static float skipBlackAt;
+        private static int naturalUnloadTruck;
+        private static bool naturalUnloadSawGrounded;
         private static float[] skipRoadSamples;
         private static VoxelTrackPose[] skipStraightRoad, skipPlannedRoad, skipVisibleRoad;
         private static readonly FieldInfo OpeningFade = typeof(VoxelStartCountdown).GetField("openingFade",
@@ -87,6 +92,19 @@ namespace VoxelRacer.Editor
         {
             EditorApplication.playModeStateChanged -= Changed;
             EditorApplication.playModeStateChanged += Changed;
+            AssemblyReloadEvents.beforeAssemblyReload -= CancelForScriptReload;
+            AssemblyReloadEvents.beforeAssemblyReload += CancelForScriptReload;
+            EditorApplication.delayCall += () =>
+            {
+                if (SessionState.GetBool(Pending, false) && EditorApplication.isPlaying && !ownsState)
+                    Finish(false, "Interrupted by script reload; saved editor random state restored.");
+            };
+        }
+        private static void CancelForScriptReload()
+        {
+            // Entering Play Mode reloads scripts before we have captured live state.
+            if (SessionState.GetBool(Pending, false) && ownsState)
+                Finish(false, "Interrupted by script reload; captured editor state restored before reload.");
         }
         [MenuItem("Tools/Voxel Racer/Mission Briefing/Validate Transitions In Play Mode")]
         public static void Run()
@@ -94,6 +112,9 @@ namespace VoxelRacer.Editor
             if (EditorApplication.isPlayingOrWillChangePlaymode || SceneManager.GetActiveScene().name != "MainMenu")
                 throw new InvalidOperationException("Start from MainMenu in idle Edit Mode.");
             Directory.CreateDirectory("Temp/MissionBriefing");
+            // Static fields are reset by script reloads. Keep this snapshot outside
+            // the domain so an interrupted test cannot restore an all-zero RNG.
+            SessionState.SetString(RandomSnapshot, JsonUtility.ToJson(UnityEngine.Random.state));
             SessionState.SetBool(Pending, true); EditorApplication.isPlaying = true;
         }
         private static void Changed(PlayModeStateChange state)
@@ -103,12 +124,13 @@ namespace VoxelRacer.Editor
             {
                 phase = skipPass = 0; began = phaseAt = EditorApplication.timeSinceStartup;
                 skipPausedAt = -1;
-                saved = new VoxelGarageUpgradeDockValidation.SavedState(); random = UnityEngine.Random.state;
+                saved = new VoxelGarageUpgradeDockValidation.SavedState();
                 oldBackground = Application.runInBackground; Application.runInBackground = true;
                 hadVolumePreference = PlayerPrefs.HasKey(VolumePreference);
                 savedVolume = PlayerPrefs.GetFloat(VolumePreference, 1f);
                 hadSelectedCar = PlayerPrefs.HasKey(VoxelCarSelectionState.SelectedCarKey);
                 selectedCar = PlayerPrefs.GetString(VoxelCarSelectionState.SelectedCarKey);
+                ownsState = true;
                 keyboard = InputSystem.AddDevice<Keyboard>();
                 EditorApplication.update += Tick;
             }
@@ -156,7 +178,7 @@ namespace VoxelRacer.Editor
             if (!Application.isPlaying || EditorApplication.isPaused) return;
             try
             {
-                Check(EditorApplication.timeSinceStartup - began < 120, "Briefing transition test timed out at phase " + phase);
+                Check(EditorApplication.timeSinceStartup - began < 180, "Briefing transition test timed out at phase " + phase);
                 if (VoxelLoadingScreen.IsLoading) return;
                 switch (phase)
                 {
@@ -488,6 +510,21 @@ namespace VoxelRacer.Editor
                         VoxelMissionBriefing.Active.GoBack();
                         Check(VoxelMissionBriefing.IsShowing, "Direct-entry briefing allowed Back dismissal.");
                         Load("MainMenu"); Next(9); break;
+                    case 72:
+                        var contactIntro = UnityEngine.Object.FindFirstObjectByType<VoxelCarrierIntro>();
+                        Check(VoxelMissionBriefing.IsShowing && contactIntro != null, "Contact test missed its briefing.");
+                        if (!RearTyresOnRoad(contactIntro)) return;
+                        Check(IsUnloading(contactIntro), "Contact test missed the rear-axle-to-full-unload interval.");
+                        BeginNaturalUnloadCheck(false); Next(73); break;
+                    case 73:
+                        if (!VerifyNaturalUnloadCheck()) return;
+                        Load("SampleScene"); Next(74); break;
+                    case 74:
+                        Check(VoxelMissionBriefing.IsShowing, "Slow-preparation test missed its briefing.");
+                        BeginNaturalUnloadCheck(true); Next(75); break;
+                    case 75:
+                        if (!VerifyNaturalUnloadCheck()) return;
+                        Load("SampleScene"); Next(71); break;
                     case 9:
                         Check(SceneManager.GetActiveScene().name == "MainMenu" && !VoxelMissionBriefing.IsShowing, "Explicit scene transition retained the old briefing.");
                         Load("CarSelect"); Next(16); break;
@@ -605,7 +642,7 @@ namespace VoxelRacer.Editor
                             "Braking did not lower pitch and blend through coasting to idle.");
                         Check(downshift.Completed, "Revs did not spike and fall again through the downshift.");
                         ReleaseSpace();
-                        Finish(true, $"PASS (Play Mode): ignition delay {ignitionAt - startupBrakeOnAt:F3}s, idle at {idleAt - ignitionAt:F3}s through starter playback, road audio ramps from {touchdownLowRate:F1} to {touchdownCruiseRate:F1} engine cycles/s over the first second after rear tyre touchdown, idle starts fading at {idleFadeStartedAt - rearTouchdownAt:F3}s and goes silent at {idleFadeEndedAt - rearTouchdownAt:F3}s after touchdown. Also verified rolling-start upshift {rollingUpshift.PitchChange:P0}, stationary-start upshift {upshift.PitchChange:P0}, braking downshift {downshift.PitchChange:P0}, early skips before ramp opening and midway through unloading (covered car/road/scenery handoff, forced bends remain stable from fade-in through HUNT, final colliders, paused fade/countdown, repeated input, chase view, traffic/weapon/timer gates and overlay cleanup), normal Start after unloading/departure, camera at 1, upgraded unload and plough clearance, exhaust and tyre puffs, acceleration and boost, lane-change pitch, braking and idle, master volume, rolling wheels and ramp effects, pickup camera, easing to 26 m/s and lower revs after slow motion, lane clearance at convoy speed, pickup brake lights, trailer engine shutdown, garage Level Preview Back/Escape, hidden/restored garage UI and integrity, no preview launch through Space/Accept, Continue-only mission controls with Back/Escape ignored, damage and cash continuity, and Space navigation."); break;
+                        Finish(true, $"PASS (Play Mode): ignition delay {ignitionAt - startupBrakeOnAt:F3}s, idle at {idleAt - ignitionAt:F3}s through starter playback, road audio ramps from {touchdownLowRate:F1} to {touchdownCruiseRate:F1} engine cycles/s over the first second after rear tyre touchdown, idle starts fading at {idleFadeStartedAt - rearTouchdownAt:F3}s and goes silent at {idleFadeEndedAt - rearTouchdownAt:F3}s after touchdown. Also verified rolling-start upshift {rollingUpshift.PitchChange:P0}, stationary-start upshift {upshift.PitchChange:P0}, braking downshift {downshift.PitchChange:P0}, early skips before ramp opening and midway through unloading (visible scenery preparation including a forced slow build, bounded covered car/road/scenery handoff, complete visible countdown after fade-in, forced bends remain stable through HUNT, final colliders, paused fade/countdown, repeated input, chase view, traffic/weapon/timer gates and overlay cleanup; Continue at rear-tyre contact preserves the rest of unloading and departure; a stalled scenery build falls back to visible natural unloading), normal Start after unloading/departure, camera at 1, upgraded unload and plough clearance, exhaust and tyre puffs, acceleration and boost, lane-change pitch, braking and idle, master volume, rolling wheels and ramp effects, pickup camera, easing to 26 m/s and lower revs after slow motion, lane clearance at convoy speed, pickup brake lights, trailer engine shutdown, garage Level Preview Back/Escape, hidden/restored garage UI and integrity, no preview launch through Space/Accept, Continue-only mission controls with Back/Escape ignored, damage and cash continuity, and Space navigation."); break;
                 }
             }
             catch (Exception error) { Finish(false, "FAIL at phase " + phase + ": " + error); }
@@ -892,6 +929,7 @@ namespace VoxelRacer.Editor
             skipTimer = VoxelMissionProgress.Active.RemainingTime;
             skipRequestedAt = Time.time;
             skipSawBlack = skipSawRoad = skipPauseTested = skipFadeCleared = false;
+            skipBlackAt = -1f;
             skipPausedAt = -1;
             Click("Start Mission");
             var evaluatePlanned = (Func<float, VoxelTrackPose>)Delegate.CreateDelegate(typeof(Func<float, VoxelTrackPose>), road,
@@ -899,10 +937,9 @@ namespace VoxelRacer.Editor
             skipPlannedRoad = skipRoadSamples.Select(evaluatePlanned).ToArray();
             Check(skipPlannedRoad.Where((pose, i) => pose.position != skipStraightRoad[i].position || pose.forward != skipStraightRoad[i].forward).Any(),
                 "The skipped-opening regression did not stage any visible road bends.");
-            Check(SkipFadeActive(countdown) && CountdownAge(countdown) < .05f,
-                "Early Continue did not immediately start its fade/countdown.");
-            Check((bool)typeof(VoxelStartCountdown).GetField("started", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(countdown),
-                "Early Continue only queued the countdown.");
+            Check(!SkipFadeActive(countdown) && !CountdownStarted(countdown),
+                "Early Continue covered the view or started counting before scenery preparation.");
+            if (skipPass == 1) DelaySceneryBuild(car: countdown.target, seconds: .6f);
             intro.RequestStart(); // Repeated input cannot restart either clock.
             Next(60);
         }
@@ -932,7 +969,20 @@ namespace VoxelRacer.Editor
                 skipPausedAt = EditorApplication.timeSinceStartup;
                 return;
             }
-            skipSawBlack |= fade.alpha >= .999f;
+            if (!SkipFadeActive(countdown) && !CountdownStarted(countdown))
+            {
+                Check(fade == null || !fade.gameObject.activeSelf || fade.alpha == 0f,
+                    "Scenery preparation hid the unloading view.");
+                Check(Truck != null, "Scenery preparation removed the carrier.");
+            }
+            if (fade != null && fade.gameObject.activeSelf && fade.alpha >= .999f)
+            {
+                skipSawBlack = true;
+                if (skipBlackAt < 0f) skipBlackAt = Time.time;
+                Check(Time.time - skipBlackAt < .2f, "The skip waited for scenery under black.");
+            }
+            Check(!SkipFadeActive(countdown) || !CountdownStarted(countdown),
+                "The countdown ran behind the skip overlay.");
             var currentRoad = skipRoadSamples.Select(car.TrackPath.Evaluate).ToArray();
             bool roadChanged = currentRoad.Where((pose, i) => pose.position != skipStraightRoad[i].position || pose.forward != skipStraightRoad[i].forward).Any();
             Check(!roadChanged || skipSawBlack, "The road began bending before the skip was fully covered.");
@@ -976,11 +1026,12 @@ namespace VoxelRacer.Editor
                 var gun = car.GetComponentInChildren<VoxelGunMount>();
                 Check(gun == null || !gun.TryBeginShot(out _), "A weapon fired during the skipped countdown.");
             }
-            if (!SkipFadeActive(countdown) && !skipFadeCleared)
+            if (!SkipFadeActive(countdown) && CountdownStarted(countdown) && !skipFadeCleared)
             {
                 Check(skipSawBlack && skipSawRoad && skipPauseTested && fade.alpha == 0f && !fade.gameObject.activeSelf,
                     "The skip did not finish its covered handoff and clear the overlay.");
-                Check(Time.time - skipRequestedAt < 1f, "The quick unload fade took too long.");
+                Check(CountdownAge(countdown) < .15f, "The visible countdown lost its first number during the skip.");
+                Check(skipPass != 1 || Time.time - skipRequestedAt >= .6f, "Slow scenery preparation was not exercised.");
                 ScreenCapture.CaptureScreenshot($"Temp/MissionBriefing/LiveUnloadSkip{skipPass}.png");
                 skipFadeCleared = true;
             }
@@ -989,7 +1040,69 @@ namespace VoxelRacer.Editor
                 "The skipped countdown did not hand off to normal driving.");
             skipPass++;
             Load("SampleScene");
-            Next(skipPass < 2 ? 70 : 71);
+            Next(skipPass < 2 ? 70 : 72);
+        }
+
+        private static bool CountdownStarted(VoxelStartCountdown countdown) =>
+            (bool)typeof(VoxelStartCountdown).GetField("started", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(countdown);
+
+        private static bool RearTyresOnRoad(VoxelCarrierIntro intro) =>
+            (bool)typeof(VoxelCarrierIntro).GetField("rearTyresOnRoad", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(intro);
+
+        private static IEnumerator DelayedSceneryBuild(IEnumerator build, float until)
+        {
+            while (Time.time < until) yield return null;
+            while (build.MoveNext()) yield return build.Current;
+        }
+
+        private static void DelaySceneryBuild(VoxelCarController car, float seconds)
+        {
+            var scenery = car.TrackPath.GetComponent<VoxelDistantScenery>();
+            Check(scenery != null, "Slow-preparation test needs distant scenery.");
+            scenery.Prepare(Camera.main);
+            var pending = typeof(VoxelDistantScenery).GetField("openingScenery", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(scenery);
+            Check(pending != null, "Slow-preparation test did not queue its cache.");
+            var build = pending.GetType().GetField("Build");
+            build.SetValue(pending, DelayedSceneryBuild((IEnumerator)build.GetValue(pending), Time.time + seconds));
+        }
+
+        private static void BeginNaturalUnloadCheck(bool slowPreparation)
+        {
+            var intro = UnityEngine.Object.FindFirstObjectByType<VoxelCarrierIntro>();
+            Check(intro != null && Truck != null && IsUnloading(intro), "Natural-unload check missed unloading.");
+            Check(RearTyresOnRoad(intro) != slowPreparation, "Natural-unload check missed its contact boundary.");
+            naturalUnloadTruck = Truck.GetInstanceID();
+            naturalUnloadSawGrounded = false;
+            Click("Start Mission");
+            if (slowPreparation) DelaySceneryBuild(VoxelStartCountdown.Active.target, 30f);
+            intro.RequestStart();
+            Check(!SkipFadeActive(VoxelStartCountdown.Active) && !CountdownStarted(VoxelStartCountdown.Active),
+                "Natural unload started a skip or countdown before the car was on the road.");
+        }
+
+        private static bool VerifyNaturalUnloadCheck()
+        {
+            var countdown = VoxelStartCountdown.Active;
+            var intro = UnityEngine.Object.FindFirstObjectByType<VoxelCarrierIntro>();
+            var fade = (CanvasGroup)OpeningFade.GetValue(countdown);
+            Check(!SkipFadeActive(countdown) && (fade == null || !fade.gameObject.activeSelf || fade.alpha == 0f),
+                "Rear tyre contact or slow preparation triggered a blackout.");
+            if (intro != null && IsUnloading(intro))
+            {
+                Check(!CountdownStarted(countdown) && Truck != null && Truck.GetInstanceID() == naturalUnloadTruck,
+                    "The natural unload was skipped before it finished.");
+            }
+            else if (!naturalUnloadSawGrounded)
+            {
+                naturalUnloadSawGrounded = true;
+                Check(Truck != null && Truck.GetInstanceID() == naturalUnloadTruck && CountdownAge(countdown) < .2f,
+                    "Natural unloading did not retain the truck for its departure/countdown.");
+            }
+            if (!countdown.IsComplete) return false;
+            Check(naturalUnloadSawGrounded && countdown.IsTrafficSpawnWindowOpen &&
+                (bool)typeof(VoxelCarController).GetField("drivingEnabled", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(countdown.target),
+                "Natural unloading did not reach normal driving.");
+            return true;
         }
 
         private static void VerifyRollingDetails(VoxelCarrierTruck truck)
@@ -1246,16 +1359,26 @@ namespace VoxelRacer.Editor
         {
             if (!SessionState.GetBool(Pending, false)) return;
             SessionState.SetBool(Pending, false); EditorApplication.update -= Tick;
-            if (skipPausedAt >= 0) { Time.timeScale = skipPauseScale; skipPausedAt = -1; }
-            VoxelMissionBriefing.Active?.Close(); saved?.Dispose(); saved = null;
-            if (keyboard != null) { InputSystem.RemoveDevice(keyboard); keyboard = null; }
-            if (hadSelectedCar) PlayerPrefs.SetString(VoxelCarSelectionState.SelectedCarKey, selectedCar);
-            else PlayerPrefs.DeleteKey(VoxelCarSelectionState.SelectedCarKey);
-            if (hadVolumePreference) PlayerPrefs.SetFloat(VolumePreference, savedVolume);
-            else PlayerPrefs.DeleteKey(VolumePreference);
-            AudioListener.volume = savedVolume;
-            PlayerPrefs.Save();
-            UnityEngine.Random.state = random; Application.runInBackground = oldBackground;
+            // After a domain reload none of these static snapshots is initialized.
+            // Only restore preferences, the clock and run state that we captured.
+            if (ownsState)
+            {
+                if (skipPausedAt >= 0) { Time.timeScale = skipPauseScale; skipPausedAt = -1; }
+                VoxelMissionBriefing.Active?.Close(); saved?.Dispose(); saved = null;
+                if (keyboard != null) { InputSystem.RemoveDevice(keyboard); keyboard = null; }
+                if (hadSelectedCar) PlayerPrefs.SetString(VoxelCarSelectionState.SelectedCarKey, selectedCar);
+                else PlayerPrefs.DeleteKey(VoxelCarSelectionState.SelectedCarKey);
+                if (hadVolumePreference) PlayerPrefs.SetFloat(VolumePreference, savedVolume);
+                else PlayerPrefs.DeleteKey(VolumePreference);
+                AudioListener.volume = savedVolume;
+                PlayerPrefs.Save();
+                Application.runInBackground = oldBackground;
+                ownsState = false;
+            }
+            string randomSnapshot = SessionState.GetString(RandomSnapshot, string.Empty);
+            if (!string.IsNullOrEmpty(randomSnapshot))
+                UnityEngine.Random.state = JsonUtility.FromJson<UnityEngine.Random.State>(randomSnapshot);
+            SessionState.EraseString(RandomSnapshot);
             Directory.CreateDirectory("Temp/MissionBriefing"); File.WriteAllText("Temp/MissionBriefing/PlayValidation.txt", report);
             if (success) Debug.Log(report); else Debug.LogError(report);
             if (EditorApplication.isPlaying) EditorApplication.isPlaying = false;

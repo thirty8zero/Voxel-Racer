@@ -46,7 +46,7 @@ namespace VoxelRacer
             if (vehicle == null) return;
             foreach (var entry in entries) if (entry.Source == vehicle) return;
             entries.Add(new VoxelMissionBriefingEnemy { Source = vehicle, Model = vehicle.modelPrefab,
-                Name = vehicle.psychoBug != null ? "PSYCHO BUG" : vehicle.displayName,
+                Name = vehicle.displayName == "Psycho Bug Enemy" ? "PSYCHO BUG" : vehicle.displayName,
                 Trait = trait ?? (vehicle.psychoBug != null ? "SIDE RAMMER" : vehicle.mineLayer != null ? "DROPS MINES" : "PURSUIT") });
         }
 

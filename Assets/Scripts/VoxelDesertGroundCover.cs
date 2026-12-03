@@ -15,6 +15,7 @@ namespace VoxelRacer
         {
             public Vector3[] vertices, normals;
             public Vector2[] uv;
+            public Color[] colours;
             public int[] triangles;
             public Bounds bounds;
         }
@@ -37,11 +38,19 @@ namespace VoxelRacer
             for (int i = 0; i < cards.Length; i++) if (tuning.variants[i] != null)
             {
                 var mesh = tuning.variants[i];
-                cards[i] = new Card { vertices = mesh.vertices, normals = mesh.normals, uv = mesh.uv, triangles = mesh.triangles, bounds = mesh.bounds };
+                cards[i] = new Card { vertices = mesh.vertices, normals = mesh.normals, uv = mesh.uv, colours = mesh.colors, triangles = mesh.triangles, bounds = mesh.bounds };
             }
             var random = new System.Random(unchecked(tuning.seed ^ Mathf.RoundToInt(startDistance) * 73856093));
             float Next() => (float)random.NextDouble();
-            for (int attempt = 0; attempt < tuning.clumpsPerSegment * 6 && owner.ClumpCount < tuning.clumpsPerSegment; attempt++)
+            var landscape=road.trackDefinition!=null?road.trackDefinition.landscape:null;
+            int target=tuning.clumpsPerSegment;
+            if(landscape!=null&&landscape.integratedScenery)
+            {
+                var middle=sample(road.segmentLength*.5f);
+                float density=(landscape.UndergrowthDensity(middle.position-middle.right*20)+landscape.UndergrowthDensity(middle.position+middle.right*20))*.5f;
+                target=Mathf.CeilToInt(target*Mathf.Lerp(.65f,1,density));
+            }
+            for (int attempt = 0; attempt < tuning.clumpsPerSegment * 6 && owner.ClumpCount < target; attempt++)
             {
                 var card = cards[random.Next(cards.Length)];
                 if (card.vertices == null) continue;
@@ -52,7 +61,8 @@ namespace VoxelRacer
                 if (max <= min) continue;
                 var pose = sample(Next() * road.segmentLength);
                 var position = pose.position + pose.right * (Next() < .5f ? -1 : 1) * Mathf.Lerp(min, max, Next());
-                if (Next() > tuning.Density(position)) continue;
+                if (!road.AllowsLandscapeGroundCover(position, radius)) continue;
+                if (Next() > tuning.Density(position)*(landscape!=null?landscape.UndergrowthDensity(position):1)) continue;
                 if (creek != null && creek.Overlaps(position, radius)) continue;
                 // Curved-road clearance is checked against the nearby actual centreline, not world Z.
                 bool blocked = false;
@@ -74,12 +84,13 @@ namespace VoxelRacer
                     growthPivots.Add(growthPivot);
                     normals.Add(matrix.MultiplyVector(sourceNormals[v]).normalized); uv.Add(sourceUv[v]);
                     float baseShade = Mathf.Lerp(.72f, 1, Mathf.Clamp01(sourceVertices[v].y / Mathf.Max(.1f, card.bounds.max.y)));
-                    colours.Add(new Color(shade * baseShade, shade * baseShade, shade * baseShade * .97f, 1));
+                    Color sourceColour = card.colours.Length == sourceVertices.Length ? card.colours[v] : Color.white;
+                    colours.Add(sourceColour * new Color(shade * baseShade, shade * baseShade, shade * baseShade * .97f, 1));
                 }
                 foreach (int index in card.triangles) indices.Add(first + index);
                 owner.ClumpCount++;
             }
-            owner.generatedMesh = new Mesh { name = "Batched Desert Foliage", indexFormat = IndexFormat.UInt16 };
+            owner.generatedMesh = new Mesh { name = "Batched Ground Cover", indexFormat = vertices.Count > 65535 ? IndexFormat.UInt32 : IndexFormat.UInt16 };
             owner.generatedMesh.SetVertices(vertices); owner.generatedMesh.SetNormals(normals); owner.generatedMesh.SetUVs(0, uv);
             owner.generatedMesh.SetUVs(1, growthPivots);
             owner.generatedMesh.SetColors(colours); owner.generatedMesh.SetTriangles(indices, 0); owner.generatedMesh.RecalculateBounds();

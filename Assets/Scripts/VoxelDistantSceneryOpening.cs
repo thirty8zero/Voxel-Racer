@@ -22,7 +22,19 @@ namespace VoxelRacer
         private const double OpeningWorkMilliseconds = 1.5;
         private static readonly ProfilerMarker OpeningSceneryMarker = new("VoxelDistantScenery.PrepareOpeningScenery");
         private OpeningScenery openingScenery;
-        internal bool IsOpeningSceneryReady => openingScenery == null;
+        internal bool IsOpeningSceneryReady => openingScenery == null && IsTropicalForestReady;
+        internal bool IsOpeningSceneryPrepared
+        {
+            get
+            {
+                road ??= GetComponent<EndlessVoxelRoad>();
+                var set = road != null && road.trackDefinition != null ? road.trackDefinition.scenerySet : null;
+                if (set == null || !set.distantSceneryEnabled) return true;
+                return (road.HasOpeningPlan
+                    ? openingScenery != null && openingScenery.Build == null
+                    : openingScenery == null) && IsTropicalForestReady;
+            }
+        }
         private (VoxelScenerySet set, int revision, VoxelDesertFoliageTuning foliage, int foliageRevision,
             float radius, float roadWidth, float horizonCoverage) openingSettings;
 
@@ -108,25 +120,45 @@ namespace VoxelRacer
 
         private sealed class RoadSamples
         {
-            private readonly List<Vector3> points = new();
+            private readonly List<(Vector3 point, float distance)> points = new();
+            private Func<float,VoxelTrackPose> featureFrame;
 
             public void Capture(float focus, float reach, Func<float, VoxelTrackPose> evaluate)
             {
                 points.Clear();
+                featureFrame=evaluate;
                 // Tiles occupy world space, whereas focus is distance along the road.
                 // On bends, a fixed arc-length window ends inside the tile cache and
                 // leaves future road sections unprotected when cached plants are placed.
                 Vector3 centre = evaluate(focus).position;
-                points.Add(centre);
+                points.Add((centre, focus));
                 float limit = Mathf.Max(4f, reach) * 20f;
                 for (int direction = -1; direction <= 1; direction += 2)
                 for (float offset = 4f; offset <= limit; offset += 4f)
                 {
                     Vector3 position = evaluate(focus + offset * direction).position;
-                    points.Add(position);
+                    points.Add((position, focus + offset * direction));
                     if ((position.z - centre.z) * direction >= reach) break;
                 }
-                points.Sort((a, b) => a.z.CompareTo(b.z));
+                points.Sort((a, b) => a.point.z.CompareTo(b.point.z));
+            }
+
+            public bool AllowsLandscape(Vector3 position, float radius, EndlessVoxelRoad road,bool lowCover=false)
+            {
+                var profile = road.trackDefinition != null ? road.trackDefinition.landscape : null;
+                if (profile == null || points.Count < 2) return true;
+                int lo=0,hi=points.Count-1;
+                while(lo<hi) { int middle=(lo+hi+1)/2; if(points[middle].point.z<=position.z)lo=middle;else hi=middle-1; }
+                int next=Mathf.Min(lo+1,points.Count-1);if(next==lo)lo=Mathf.Max(0,lo-1);
+                var a=points[lo];var b=points[next];
+                float t=Mathf.InverseLerp(a.point.z,b.point.z,position.z);
+                var centre=Vector3.Lerp(a.point,b.point,t);
+                float distance=Mathf.Lerp(a.distance,b.distance,t);
+                float rightX=(b.point-a.point).normalized.z;
+                float lateral=(position.x-centre.x)*Mathf.Max(.1f,rightX);
+                if(lateral-radius < -profile.BeachInnerExtent(distance,road.roadWidth)+.3f)return false;
+                if(profile.integratedScenery&&lateral+radius<0)return true;
+                return profile.integratedScenery?profile.AllowsFeatureVegetation(position,radius,distance,featureFrame,lowCover):!profile.IsReserved(distance,lateral,radius);
             }
 
             public bool WithinClearance(Vector3 position, float radius)
@@ -136,13 +168,13 @@ namespace VoxelRacer
                 while (first < end)
                 {
                     int middle = (first + end) / 2;
-                    if (position.z - points[middle].z > radius) first = middle + 1;
+                    if (position.z - points[middle].point.z > radius) first = middle + 1;
                     else end = middle;
                 }
                 float radiusSquared = radius * radius;
                 for (int i = first; i < points.Count; i++)
                 {
-                    Vector3 delta = points[i] - position;
+                    Vector3 delta = points[i].point - position;
                     if (delta.z > radius) break;
                     if (delta.sqrMagnitude < radiusSquared) return true;
                 }

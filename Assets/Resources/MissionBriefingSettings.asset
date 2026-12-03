@@ -122,3 +122,18 @@ MonoBehaviour:
     rows: 1
     frameCount: 1
     framesPerSecond: 0
+  - source: {fileID: 11400000, guid: 3809a0e39251f234a9a0915a665520e8, type: 2}
+    image: {fileID: 2800000, guid: 1fe4ad5267b7b8a48aaeeba09f764de9, type: 3}
+    portrait: {fileID: 2800000, guid: 3b6e99e31f2b9d44db58f7d7579f921e, type: 3}
+    portraitDish: {fileID: 0}
+    portraitDishPlacement:
+      serializedVersion: 2
+      x: 0
+      y: 0
+      width: 0
+      height: 0
+    animation: {fileID: 0}
+    columns: 1
+    rows: 1
+    frameCount: 1
+    framesPerSecond: 0

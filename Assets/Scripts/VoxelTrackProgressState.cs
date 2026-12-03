@@ -40,6 +40,41 @@ namespace VoxelRacer
             }
         }
 
+        public static VoxelTrackDefinition NextBossTrack
+        {
+            get
+            {
+                int index = FindNextBossTrackIndex();
+                return index < 0 ? null : sequence.tracks[index];
+            }
+        }
+
+        public static VoxelTrackDefinition AdvanceToNextBossTrack()
+        {
+            int index = FindNextBossTrackIndex();
+            if (index < 0) return null;
+            currentTrackIndex = index;
+            return sequence.tracks[index];
+        }
+
+        private static int FindNextBossTrackIndex()
+        {
+            EnsureSequence();
+            if (sequence == null || sequence.tracks == null || sequence.tracks.Length == 0) return -1;
+            int count = sequence.tracks.Length;
+            int current = System.Math.Max(0, System.Math.Min(currentTrackIndex, count - 1));
+            // Search strictly after the current mission. A looping campaign may
+            // revisit its only boss on the next lap; never scan more than one lap.
+            for (int step = 1; step <= count; step++)
+            {
+                int index = current + step;
+                if (index >= count && !sequence.loopSequence) break;
+                var track = sequence.tracks[index % count];
+                if (track != null && track.isBossLevel) return index % count;
+            }
+            return -1;
+        }
+
         public static void BeginSequence()
         {
             EnsureSequence();

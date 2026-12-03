@@ -36,6 +36,7 @@ namespace VoxelRacer
         public float RampTip => BayRear - Mathf.Sqrt(RampLength * RampLength - DeckHeight * DeckHeight);
         public bool IsOpen => deployment >= 1f;
         public bool IsClosed => deployment <= 0f;
+        internal float OpeningSecondsRemaining => (1f - deployment) * RampDeploymentDuration;
         internal bool HasRevealedBay => IsBayRevealWithin(0f);
         internal bool IsBayRevealWithin(float rampSeconds) => deployment + rampSeconds / RampDeploymentDuration >= BayRevealDeployment;
         public bool Opening => openRequested;

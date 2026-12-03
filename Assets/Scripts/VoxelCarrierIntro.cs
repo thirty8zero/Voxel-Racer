@@ -18,7 +18,7 @@ namespace VoxelRacer
         private const float MaxCameraPushIn = 1.8f;
         private const float SkipFadeOutDuration = .15f;
         private const float SkipFadeInDuration = .25f;
-        private enum SkipPhase { None, FadingOut, Covered, PreparingRoad, FadingIn, Complete }
+        private enum SkipPhase { None, PreparingScenery, FadingOut, Covered, FadingIn, Complete }
         private SkipPhase skipPhase;
         private float skipFadeElapsed;
         private bool skipRoadReady;
@@ -82,10 +82,16 @@ namespace VoxelRacer
         {
             if (startRequested) return;
             startRequested = true;
-            if (grounded) return;
-            skipPhase = SkipPhase.FadingOut;
-            countdown.SetCarrierSkipFade(0f);
-            BeginRollingCountdown();
+            // Once the rear axle touches down, keep the rest of the real unload.
+            if (rearTyresOnRoad || grounded) return;
+            skipPhase = SkipPhase.PreparingScenery;
+            // Build the final-route caches while the carrier remains visible. Reserve
+            // enough straight road for the natural unload if preparation takes longer.
+            float remainingUnload = truck.OpeningSecondsRemaining / OpeningRate +
+                Mathf.Max(0f, unloadDuration - unloadTime);
+            float roadDistance = truckDistance + speed * remainingUnload + fit.Evaluate(truck, reverseTo).position.z;
+            road.PlanOpeningTurns(roadDistance + speed * (VoxelStartCountdown.Duration + SkipFadeOutDuration + SkipFadeInDuration),
+                roadDistance + speed * (VoxelStartCountdown.Duration - 1f));
         }
 
         private void BeginRollingCountdown()
@@ -159,7 +165,7 @@ namespace VoxelRacer
             }
 
             AdvanceSkipFade(dt);
-            if (startRequested && !countdownStarted && grounded)
+            if (startRequested && !countdownStarted && grounded && skipPhase == SkipPhase.None)
                 BeginRollingCountdown();
             if (countdownStarted && skipPhase == SkipPhase.None)
                 road.BlendOpeningTurns(countdown.CountdownElapsed / (VoxelStartCountdown.Duration - 1f));
@@ -176,7 +182,21 @@ namespace VoxelRacer
         private void AdvanceSkipFade(float dt)
         {
             if (dt <= 0f) return;
-            if (skipPhase == SkipPhase.FadingOut)
+            if (skipPhase == SkipPhase.PreparingScenery)
+            {
+                // A slow device can finish unloading naturally while the cache builds.
+                // Never turn that visible wait into an extended black screen.
+                if (rearTyresOnRoad || grounded)
+                {
+                    skipPhase = SkipPhase.None;
+                    return;
+                }
+                if (openingScenery != null && openingScenery.isActiveAndEnabled &&
+                    !openingScenery.IsOpeningSceneryPrepared) return;
+                countdown.SetCarrierSkipFade(0f);
+                skipPhase = SkipPhase.FadingOut;
+            }
+            else if (skipPhase == SkipPhase.FadingOut)
             {
                 skipFadeElapsed += dt;
                 countdown.SetCarrierSkipFade(Mathf.SmoothStep(0f, 1f, skipFadeElapsed / SkipFadeOutDuration));
@@ -202,15 +222,7 @@ namespace VoxelRacer
                     truck = null;
                 }
                 countdown.EngineAudio?.BeginRoadSound(rearTyresTouchedDown: true, skipIgnition: true);
-                skipPhase = SkipPhase.PreparingRoad;
-            }
-            else if (skipPhase == SkipPhase.PreparingRoad)
-            {
-                // Scenery prepares the final route in bounded LateUpdate slices.
-                // Keep its cache swap and the horizon refresh behind the overlay,
-                // without draining expensive tile work synchronously here.
-                if (openingScenery != null && openingScenery.isActiveAndEnabled &&
-                    !openingScenery.IsOpeningSceneryReady) return;
+                // The prepared caches swap in LateUpdate before the first reveal.
                 skipFadeElapsed = 0f;
                 skipPhase = SkipPhase.FadingIn;
             }
@@ -221,6 +233,7 @@ namespace VoxelRacer
                 if (skipFadeElapsed < SkipFadeInDuration) return;
                 countdown.EndCarrierSkipFade();
                 skipPhase = SkipPhase.Complete;
+                BeginRollingCountdown();
             }
         }
 

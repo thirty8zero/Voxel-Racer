@@ -130,6 +130,8 @@ namespace VoxelRacer
         public int mountainSeed = 481;
 
         [Header("Additional Scenery")]
+        [Tooltip("Optional coordinated coastline and landmark layout. Empty retains the existing scenery behaviour.")]
+        public VoxelLandscapeProfile landscape;
         [Tooltip("Replaces legacy procedural cacti with a weighted scenery collection. Extra legacy prefabs remain supported.")]
         public VoxelScenerySet scenerySet;
         [Tooltip("Optional decorative prefabs randomly placed beside generated road segments.")]

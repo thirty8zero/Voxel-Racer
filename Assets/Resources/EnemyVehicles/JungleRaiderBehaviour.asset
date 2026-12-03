@@ -1,0 +1,84 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a081ce8201015e242a780521b5db76af, type: 3}
+  m_Name: JungleRaiderBehaviour
+  m_EditorClassIdentifier: Assembly-CSharp::VoxelRacer.VoxelPsychoBugTuning
+  decisionInterval: 1.25
+  acceleration: 14
+  braking: 20
+  maximumSpeedMultiplier: 1.16
+  minimumCruiseSpeedMultiplier: 0.5
+  maximumCruiseSpeedMultiplier: 0.6
+  minimumDrivingSpeed: 12
+  positioningSpeed: 12
+  positioningResponse: 1.3
+  positioningDamping: 0.6
+  laneChangeSpeed: 4
+  allowReverse: 0
+  maximumReverseSpeed: 0
+  maximumDistanceBehind: 75
+  maximumDistanceAhead: 200
+  weaveThroughTraffic: 1
+  weaveChance: 0
+  trafficClearance: 2
+  trafficPredictionSeconds: 1.2
+  oncomingPredictionSeconds: 3
+  trafficLookAhead: 26
+  trafficScanInterval: 0.15
+  shootingWindows: 1
+  shootingDistanceAhead: 20
+  minimumShootingDuration: 1.4
+  maximumShootingDuration: 2.2
+  maximumTimeBetweenShootingWindows: 16
+  shootingPositioningTimeout: 4
+  sideRamEnabled: 1
+  sideRamChance: 0.12
+  initialRamChance: 0.08
+  initialRamDelay: 6
+  ramOnPassingAlignment: 0
+  minimumRamSpeed: 6
+  minimumAlignmentSpeed: 14
+  fastRamReturn: 0
+  ramReturnClosingSpeed: 15
+  ramReturnSlowdownDistance: 50
+  ramReturnClosingResponse: 8
+  ramReturnAcceleration: 18
+  ramReturnSpeedFraction: 0.78
+  ramReturnBraking: 24
+  alignmentTolerance: 0.8
+  ramSpeedTolerance: 1
+  alignmentHoldDuration: 0.15
+  positioningTimeout: 6
+  repositionDistanceAhead: 18
+  warningDuration: 0.85
+  pullAwayDistance: 0.18
+  slamSpeed: 7
+  slamTimeout: 1.1
+  minimumAttackCooldown: 7
+  maximumAttackCooldown: 11
+  sideRamDamageMin: 5
+  sideRamDamageMax: 9
+  playerCollisionHalfWidth: 1.3
+  playerCollisionHalfLength: 2.5
+  maximumSimultaneousRams: 1
+  recoveryDuration: 1.4
+  recoveryDistanceAhead: 12
+  playerRamInterrupts: 1
+  staggerDuration: 1.7
+  feintChance: 0
+  damageEvasion: 1
+  damageEvasionChance: 0.75
+  damageReactionDelay: 0.3
+  damageEvasionCooldown: 3.5
+  damageEscapeDuration: 1.25
+  damageEscapeSpeedMultiplier: 1.14
+  damageEscapeHoldLaneChance: 0.8

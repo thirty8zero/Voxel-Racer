@@ -18,6 +18,9 @@ namespace VoxelRacer.Editor
             owner.GetType().GetMethod(name, Private).Invoke(owner, args);
         private static void Check(bool value, string message)
         { if (!value) throw new InvalidOperationException(message); }
+        private static GUIStyle PopupStyle(VoxelScorePopup.Style style, bool negative = false) =>
+            (GUIStyle)typeof(VoxelScorePopup).GetMethod("GetStyle", BindingFlags.Static | BindingFlags.NonPublic)
+                .Invoke(null, new object[] { style, negative, VoxelScorePopup.WeaponSource.DefaultGun });
 
         [MenuItem("Tools/Voxel Racer/Validate Enemy Damage Popup Placement")]
         public static void Run()
@@ -69,12 +72,10 @@ namespace VoxelRacer.Editor
                             float scale = Mathf.Max(.1f, Screen.height / 1080f);
                             bool destruction = style == VoxelScorePopup.Style.EnemyDestroyed;
                             float destructionScale = Mathf.Min(1f, scale);
-                            int fontSize = destruction ? Mathf.RoundToInt(192f * destructionScale) :
-                                style == VoxelScorePopup.Style.WeaponDamage ? 60 : style == VoxelScorePopup.Style.FuelDrumDamage ? 48 : 152;
                             float outline = destruction ? Mathf.Max(1f, 2f * destructionScale) : 2f;
-                            var label = new GUIStyle { font = VoxelHudStyles.HudFont, fontSize = fontSize };
-                            float height = label.CalcSize(new GUIContent("+1250")).y;
+                            var label = PopupStyle(style);
                             Call(popup, "BeginAtHealthBar", bar.transform.position, 1250, style, -1f, bar);
+                            float height = ((Vector2)Call(popup, "MeasureLabel", label)).y;
                             Check(!(bool)typeof(VoxelScorePopup).GetProperty("UsesHudSlot", Private).GetValue(popup), "Enemy number took the shared HUD slot");
                             foreach (float progress in new[] { 0f, .1f, .5f, .9f })
                             {
@@ -154,12 +155,8 @@ namespace VoxelRacer.Editor
             var elapsed = type.GetField("elapsed", Private);
             var penalties = (Dictionary<VoxelScorePopup.Style, GUIStyle>)type.GetField("PenaltyStyles", Static).GetValue(null);
             penalties.TryGetValue(VoxelScorePopup.Style.WeaponDamage, out var savedPenalty);
-            var label = new GUIStyle
-            {
-                font = points < 0 ? Resources.Load<Font>("Fonts/VCR_OSD_MONO_1.001") : VoxelHudStyles.HudFont,
-                fontSize = 60, alignment = TextAnchor.MiddleCenter
-            };
-            Vector2 size = label.CalcSize(new GUIContent(points > 0 ? $"+{points}" : points.ToString()));
+            var label = PopupStyle(VoxelScorePopup.Style.WeaponDamage, points < 0);
+            Vector2 size = Vector2.zero;
             float scale = Mathf.Max(.1f, Screen.height / 1080f);
             var burst = new GameObject("Compact voxel damage burst");
             burst.transform.SetParent(root, false);
@@ -174,6 +171,12 @@ namespace VoxelRacer.Editor
                     popup.transform.SetParent(burst.transform, false);
                     popups.Add(popup);
                     Call(popup, "BeginAtHealthBar", position, points, VoxelScorePopup.Style.WeaponDamage, -1f, bar);
+                    size = (Vector2)Call(popup, "MeasureLabel", label);
+                    // Exercise the actual first-draw metrics, not a stand-in style.
+                    Check(label.font.GetCharacterInfo((char)('0' + Mathf.Abs(points)), out CharacterInfo glyph, label.fontSize),
+                        "The first damage number did not warm its dynamic glyph.");
+                    Check(size.y >= glyph.glyphHeight + label.padding.vertical && size.x >= glyph.glyphWidth,
+                        "The first damage number did not reserve its complete glyph bounds.");
                     active.Add(popup);
                     Vector2 requested = (Vector2)Call(popup, "GetMissionFlightCenter", (Vector3)origin.GetValue(popup), size.y, 0f);
                     if (bar != null && bar.TryGetScreenRect(camera, out Rect barRect))

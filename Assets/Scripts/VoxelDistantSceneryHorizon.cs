@@ -132,9 +132,11 @@ namespace VoxelRacer
                 float scale = Mathf.Lerp(Mathf.Max(.1f, foliage.scaleRange.x), Mathf.Max(.1f, foliage.scaleRange.y), Next());
                 float footprint = mesh.bounds.extents.magnitude * scale;
                 Vector3 position = new((key.x + Next()) * TileSize, 0, (key.y + Next()) * TileSize);
-                if (Next() > foliage.Density(position)) continue;
+                var landscape=road.trackDefinition!=null?road.trackDefinition.landscape:null;
+                if (Next() > foliage.Density(position)*(landscape!=null?landscape.UndergrowthDensity(position):1)) continue;
                 float clearance = road.roadWidth * .5f + foliage.roadClearance + footprint + 2;
                 if (samples.WithinClearance(position, clearance)) continue;
+                if (!samples.AllowsLandscape(position, footprint, road,true)) continue;
                 var matrix = Matrix4x4.TRS(position, Quaternion.Euler(0, Next() * 360, 0), Vector3.one * scale);
                 result.Add(new Prop { mesh = mesh, matrix = matrix,
                     bounds = new Bounds(matrix.MultiplyPoint3x4(mesh.bounds.center), Vector3.one * mesh.bounds.size.magnitude * scale) });
@@ -154,11 +156,14 @@ namespace VoxelRacer
                     if (((Vector3)prop.matrix.GetColumn(3) - position).sqrMagnitude < 36f)
                     { occupied = true; break; }
                 if (occupied) continue;
+                var landscape=road.trackDefinition!=null?road.trackDefinition.landscape:null;
+                if(landscape!=null&&landscape.integratedScenery&&filler.NextDouble()>landscape.UndergrowthDensity(position))continue;
                 var mesh = foliage.variants[filler.Next(foliage.variants.Length)];
                 if (mesh == null) continue;
                 float scale = Mathf.Lerp(Mathf.Max(.1f, foliage.scaleRange.x), Mathf.Max(.1f, foliage.scaleRange.y), (float)filler.NextDouble());
                 float clearance = road.roadWidth * .5f + foliage.roadClearance + mesh.bounds.extents.magnitude * scale + 2;
                 if (samples.WithinClearance(position, clearance)) continue;
+                if (!samples.AllowsLandscape(position, mesh.bounds.extents.magnitude * scale, road,true)) continue;
                 var matrix = Matrix4x4.TRS(position, Quaternion.Euler(0, (float)filler.NextDouble() * 360, 0), Vector3.one * scale);
                 result.Add(new Prop { mesh = mesh, matrix = matrix,
                     bounds = new Bounds(matrix.MultiplyPoint3x4(mesh.bounds.center), Vector3.one * mesh.bounds.size.magnitude * scale) });

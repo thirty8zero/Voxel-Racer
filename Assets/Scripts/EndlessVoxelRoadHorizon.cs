@@ -75,7 +75,14 @@ namespace VoxelRacer
             horizonRenderer.reflectionProbeUsage = ReflectionProbeUsage.Off;
             horizonProperties ??= new MaterialPropertyBlock();
             horizonProperties.SetFloat("_UseRoadUV", 1f);
+            horizonProperties.SetFloat("_RoadHalfWidth", roadWidth * .5f);
+            horizonProperties.SetFloat("_Shoulder", 0f);
             horizonRenderer.SetPropertyBlock(horizonProperties, 0);
+            if (HasNaturalRoadEdges)
+            {
+                horizonProperties.SetFloat("_Shoulder", 1f);
+                horizonRenderer.SetPropertyBlock(horizonProperties, 1);
+            }
             horizonWorldToLocal = horizonRoot.worldToLocalMatrix;
             horizonVertices.Clear(); horizonUV.Clear();
             foreach (var triangles in horizonTriangles) triangles.Clear();
@@ -106,7 +113,7 @@ namespace VoxelRacer
                     float offset = -half + roadWidth * lane / Mathf.Max(1, laneCount);
                     AddHorizonMark(segment, distance, offset, .16f, 2.8f, .0375f - HorizonUnderlay);
                 }
-                if (VoxelRacerBootstrap.ShoulderMaterial.color != Color.white)
+                if (!HasNaturalRoadEdges && VoxelRacerBootstrap.ShoulderMaterial.color != Color.white)
                     for (float distance = 2.5f; distance + .8f < length; distance += 5f)
                     {
                         AddHorizonMark(segment, distance, -half + .12f, .18f, 1.6f, .06f - HorizonUnderlay);
@@ -138,12 +145,21 @@ namespace VoxelRacer
             if (horizonMaterials == null || horizonMaterialOwner != GetInstanceID())
             {
                 horizonMaterials = new Material[3]; horizonMaterialOwner = GetInstanceID();
-                for (int i = 0; i < 3; i++) horizonMaterials[i] = new Material(i == 0 ? template : sources[i])
+                for (int i = 0; i < 3; i++) horizonMaterials[i] = new Material(i == 0 && !HasNaturalRoadEdges ? template : sources[i])
                     { name = "Distant Road " + i, hideFlags = HideFlags.DontSave };
             }
             for (int i = 0; i < 3; i++)
             {
                 var material = horizonMaterials[i]; var source = sources[i];
+                if (HasNaturalRoadEdges && i < 2)
+                {
+                    material.shader = source.shader;
+                    material.CopyPropertiesFromMaterial(source);
+                    material.SetFloat("_Horizon", 1);
+                    material.SetFloat("_HorizonFadeStart", horizonRoadDistance * .62f);
+                    material.SetFloat("_HorizonFadeEnd", horizonRoadDistance * .94f);
+                    continue;
+                }
                 material.SetColor("_BaseColor", source.HasProperty("_BaseColor") ? source.GetColor("_BaseColor") :
                     source.HasProperty("_Color") ? source.GetColor("_Color") : Color.white);
                 if (i == 0)
@@ -161,7 +177,7 @@ namespace VoxelRacer
         {
             int first = horizonVertices.Count;
             float leftA = left, rightA = right, leftB = left, rightB = right;
-            if (material > 0)
+            if (material > 0 && (material != 1 || !HasNaturalRoadEdges))
             {
                 // Subtle widening of distant paint keeps it from disappearing
                 // below a pixel. Keep the actual world-space road surface/depth.
