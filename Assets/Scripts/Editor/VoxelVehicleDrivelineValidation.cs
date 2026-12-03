@@ -66,7 +66,8 @@ namespace VoxelRacer.Editor
                         Check(model.GetComponentsInChildren<MeshRenderer>(true).Length == count, "Duplicated structure: " + source.name);
                         var protectedPieces = model.GetComponentsInChildren<MeshRenderer>(true).Where(Protected).ToArray();
                         var wheels = model.GetComponentsInChildren<Transform>(true).Where(t => t.name == VoxelVehicleDriveline.WheelName).ToArray();
-                        Check(wheels.Length >= 4 && protectedPieces.Length > 0, "Wheel/structure coverage missing: " + source.name);
+                        bool threeWheel = wheels.Length == 3 && wheels.Count(w => Mathf.Abs(model.transform.InverseTransformPoint(w.position).x) < .001f) == 1;
+                        Check((threeWheel || wheels.Length >= 4) && protectedPieces.Length > 0, "Wheel/structure coverage missing: " + source.name);
                         foreach (var wheel in wheels)
                         {
                             Check(wheel.GetComponentInParent<VoxelIndestructiblePart>() == null, "Wheel became indestructible.");

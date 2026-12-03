@@ -12,6 +12,19 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a2f5e8a8bf1616f42a5e50d4de78a904, type: 3}
   m_Name: TropicalLandscape
   m_EditorClassIdentifier: Assembly-CSharp::VoxelRacer.VoxelLandscapeProfile
+  groundDetails: 1
+  groundDetailMeshes:
+  - {fileID: 4300000, guid: d7f0c696fdc78d148a959ff25fd508b8, type: 2}
+  - {fileID: 4300000, guid: a4c2e60e08e02674190d89f1f90c2358, type: 2}
+  - {fileID: 4300000, guid: f913aed908a09e3489528fd7146f1c4b, type: 2}
+  - {fileID: 4300000, guid: 483927fb4fcd4c34a94e4d02170af85a, type: 2}
+  groundDetailFraction: 0.32
+  scenicLandmarks: 1
+  fishingShelter: {fileID: 7854733916825368272, guid: f1e07daeb97133c44acb5dfa3f2c03c4, type: 3}
+  jungleRuin: {fileID: 8511224601519747571, guid: 24783a0f0072b23488e99465c7c5a1e4, type: 3}
+  scenicLandmarkSpacing: 800
+  scenicLandmarkChance: 0.7
+  scenicLandmarkOffset: 20
   integratedScenery: 1
   featureFringeWidth: 8
   undergrowthPatchSize: 34
@@ -65,3 +78,14 @@ MonoBehaviour:
   waterfallSpacing: 1500
   minimumWaterfallSeparation: 900
   featureQuietGap: 100
+  regionalVegetation: 1
+  vegetationRegionLength: 260
+  vegetationTransitionLength: 65
+  bananaGroveChance: 0.3
+  clearingChance: 0.2
+  clearingTreeDensity: 0.22
+  vegetationClustering: 0.65
+  vegetationClusterSize: 32
+  middlePlantsPerSection: 24
+  middlePlantRoadClearance: 2
+  middlePlantDistance: 190

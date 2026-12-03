@@ -16,6 +16,8 @@ MonoBehaviour:
   modelPrefab: {fileID: 8260609396216763673, guid: 7dcbe918941f86d438d0d1d77877d6f9, type: 3}
   mineLayer: {fileID: 0}
   psychoBug: {fileID: 0}
+  parachuteArrival: {fileID: 0}
+  roofMissileAttack: {fileID: 0}
   destructionScore: 25
   voxelHealth: 1
   vehicleHealth: 50

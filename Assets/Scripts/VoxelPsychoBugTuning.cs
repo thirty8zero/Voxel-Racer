@@ -3,6 +3,7 @@ using UnityEngine.Serialization;
 
 namespace VoxelRacer
 {
+    public enum VoxelEnemySideAttack { Ram, WindowShotgun }
     /// <summary>Optional advanced driving module; identity, model and durability remain on the enemy tuning.</summary>
     [CreateAssetMenu(menuName = "Voxel Racer/Enemies/Psycho Bug Behaviour", fileName = "PsychoBugBehaviour")]
     public sealed class VoxelPsychoBugTuning : ScriptableObject, ISerializationCallbackReceiver
@@ -35,6 +36,8 @@ namespace VoxelRacer
         [Min(0)] public float maximumDistanceAhead = 200f;
 
         [Header("Traffic Awareness")]
+        [Tooltip("Drive over potholes and oil slicks without braking or rejecting their lanes. Solid obstacles, mines and other vehicles still block movement. Does not change player hazard effects.")]
+        public bool ignoreRoadSurfaceHazards;
         public bool weaveThroughTraffic = true;
         [Range(0, 1)] public float weaveChance = .55f;
         [Min(0)] public float trafficClearance = 2f;
@@ -55,16 +58,21 @@ namespace VoxelRacer
         [Tooltip("Maximum time spent trying to reach a shooting position before returning to the ram approach.")]
         [Min(.1f)] public float shootingPositioningTimeout = 2f;
 
-        [Header("Side Ram")]
-        public bool sideRamEnabled = true;
+        [Header("Side Attack")]
+        public VoxelEnemySideAttack sideAttack = VoxelEnemySideAttack.Ram;
+        [InspectorName("Side Attack Enabled")] public bool sideRamEnabled = true;
+        [Tooltip("Chance per eligible Decision Interval check to begin side-attack alignment. 0.12 means 12%; cooldown, traffic and positioning gates still apply.")]
+        [InspectorName("Attack Chance (0–1)")]
         [Range(0, 1)] public float sideRamChance = 1f;
         [Tooltip("Chance to open with a ram approach, rolled once per spawn. Otherwise the Bug cruises/weaves first for Initial Ram Delay; normal attack chances and safety gates still apply afterwards.")]
         [Range(0, 1)] public float initialRamChance = .5f;
-        [Tooltip("Seconds before either deliberate or passing-alignment rams are allowed when the opening ram roll fails. Shooting and traffic reactions remain available.")]
+        [Tooltip("Window Shotgun: minimum active driving time before its first attack. Ram: delay before deliberate/passing attacks when the opening ram roll fails. Traffic reactions remain available.")]
+        [InspectorName("Initial Attack Delay (s)")]
         [Min(0)] public float initialRamDelay = 3f;
         [Tooltip("When cruising or returning to a shooting position, becoming level in the adjacent lane starts attack alignment without a random chance roll. Still respects cooldown, recovery, exposure and the attacker limit.")]
-        public bool ramOnPassingAlignment = true;
+        [InspectorName("Attack On Passing Alignment")] public bool ramOnPassingAlignment = true;
         [Tooltip("Minimum player/committed ram speed in m/s. A slower player cancels alignment; a Bug slowed below this during warning/slam abandons the attack. Fast returns may temporarily reverse before settling to player speed. Zero disables this guard.")]
+        [InspectorName("Minimum Attack Speed (m/s)")]
         [Min(0)] public float minimumRamSpeed = 6f;
         [Tooltip("Minimum player speed in m/s for a deliberate ram approach. Below this speed the Bug breaks away. Fast returns may reverse temporarily; forward-only returns retain the minimumRamSpeed floor.")]
         [Min(0)] public float minimumAlignmentSpeed = 14f;
@@ -101,9 +109,33 @@ namespace VoxelRacer
         [Tooltip("Player collision envelope, added to this enemy's physical half width/length for swept contact.")]
         [Min(.1f)] public float playerCollisionHalfWidth = 1.3f;
         [Min(.1f)] public float playerCollisionHalfLength = 2.5f;
+        [InspectorName("Maximum Simultaneous Side Attacks")]
         [Min(1)] public int maximumSimultaneousRams = 1;
 
+        [Header("Window Shotgun")]
+        [Tooltip("Total player voxel damage per blast, rolled once, not once per pellet.")]
+        [Min(0)] public int shotgunDamageMin = 5;
+        [Min(0)] public int shotgunDamageMax = 9;
+        [Tooltip("Seconds to lower the facing window and extend its shotgun. Warning Duration includes this time.")]
+        [Min(.1f)] public float shotgunExtensionDuration = .35f;
+        [Min(.1f)] public float shotgunRetractionDuration = .25f;
+        [Min(.1f)] public float shotgunRange = 8f;
+        [Tooltip("Half angle of the five-ray shotgun fan. One blast can damage the player only once.")]
+        [Range(0, 25)] public float shotgunSpreadAngle = 6f;
+        [Tooltip("Additional forward speed above the player's current speed after firing or during the behind-player fail-safe. Independent of cruise and the normal speed ceiling; traffic braking still applies.")]
+        [InspectorName("Escape Closing Speed (m/s)")]
+        [Min(.1f)] public float shotgunEscapeClosingSpeed = 16f;
+        [Tooltip("Acceleration after firing or during the behind-player fail-safe. Escape continues until Recovery Distance Ahead is reached, with braking near that point.")]
+        [InspectorName("Escape Acceleration (m/s²)")]
+        [Min(.1f)] public float shotgunEscapeAcceleration = 45f;
+
         [Header("Recovery & Interruption")]
+        [Tooltip("Abandon an attack or slow cruising when this enemy falls behind the player. Find a safe passing lane, then use the escape speed/acceleration until Recovery Distance Ahead is reached. Counter-ram stagger still applies.")]
+        [InspectorName("Behind Player Escape Fail-safe")]
+        public bool behindPlayerEscape;
+        [Tooltip("Maximum allowed distance behind the player before abandoning the attempt. Measured between vehicle track positions; traffic and player clearance still apply.")]
+        [InspectorName("Escape When Behind (m)")]
+        [Min(0)] public float behindPlayerEscapeDistance = 1f;
         [Min(0)] public float recoveryDuration = .35f;
         [Min(0)] public float recoveryDistanceAhead = 6f;
         public bool playerRamInterrupts = true;
@@ -138,6 +170,7 @@ namespace VoxelRacer
             maximumShootingDuration = Mathf.Max(minimumShootingDuration, maximumShootingDuration);
             maximumAttackCooldown = Mathf.Max(minimumAttackCooldown, maximumAttackCooldown);
             sideRamDamageMax = Mathf.Max(sideRamDamageMin, sideRamDamageMax);
+            shotgunDamageMax = Mathf.Max(shotgunDamageMin, shotgunDamageMax);
             VoxelAssetSaveQueue.Request(this);
         }
 #endif

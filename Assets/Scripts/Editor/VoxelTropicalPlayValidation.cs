@@ -32,6 +32,9 @@ namespace VoxelRacer.Editor
         private static FieldInfo trackDistanceField,speedField;
         private static int laneDirection,lanesSeen;
         private static bool checkedSprayLifecycle;
+        private static int maxScenic,maxDetails;
+        private static readonly HashSet<GameObject> streamedScenic=new();
+        private const int StreamingFrames=470;
 
         [InitializeOnLoadMethod]
         private static void Hook() { EditorApplication.playModeStateChanged-=Changed;EditorApplication.playModeStateChanged+=Changed; }
@@ -80,6 +83,7 @@ namespace VoxelRacer.Editor
                 terrain=road.GetComponentsInChildren<VoxelLandscapeMesh>().Select(m=>m.Mesh).ToArray();
                 VoxelTropicalPreview.Check(terrain.Length==5,"Expected exactly five reusable landscape meshes.");
                 frame=phase=maxTrees=maxCache=maxLandmarks=0;lastFrame=-1;began=Time.realtimeSinceStartup;
+                maxScenic=maxDetails=0;streamedScenic.Clear();
                 EditorApplication.update+=Tick;
             }
             catch(Exception e){Finish("FAIL: "+e);}
@@ -128,6 +132,11 @@ namespace VoxelRacer.Editor
                         VoxelTropicalRoadAppearanceValidation.CheckRoad(road);
                         int count=scenery.CachedForestTreeCount;
                         int landmarks=road.GetComponent<VoxelRoadLandscape>().ActiveLandmarks;
+                        var landscapeDetails=road.GetComponent<VoxelRoadLandscape>();
+                        maxScenic=Mathf.Max(maxScenic,landscapeDetails.ActiveScenicLandmarks);
+                        VoxelTropicalPreview.Check(landscapeDetails.ActiveScenicLandmarks<=Mathf.CeilToInt(2400/road.trackDefinition.landscape.ScenicCellLength)+2,"Unbounded scenic landmark cache.");
+                        var scenic=VoxelTropicalPreview.Field<Dictionary<int,GameObject>>(landscapeDetails,"scenicInstances");
+                        foreach(var pair in scenic)streamedScenic.Add(pair.Value);
                         maxTrees=Mathf.Max(maxTrees,count);maxCache=Mathf.Max(maxCache,scenery.CachedPropCount);maxLandmarks=Mathf.Max(maxLandmarks,landmarks);
                         VoxelTropicalPreview.Check(count>0&&count<9000&&landmarks<=VoxelTropicalRouteValidation.FeatureLimit(road.trackDefinition.landscape),"Unbounded or absent forest/feature streaming.");
                         VoxelTropicalPreview.Check(scenery.ForestDrawCallCount<=24&&(frame<30||scenery.VisibleForestCanopyCount>0),"Forest LOD batching or distant canopy failed.");
@@ -136,15 +145,19 @@ namespace VoxelRacer.Editor
                         foreach(var cover in road.GetComponentsInChildren<VoxelDesertGroundCover>())
                         {
                             var mesh=cover.GetComponent<MeshFilter>().sharedMesh;
+                            maxDetails=Mathf.Max(maxDetails,cover.DetailCount);
+                            VoxelTropicalPreview.Check(cover.ClumpCount<=road.trackDefinition.scenerySet.groundCover.clumpsPerSegment&&cover.GetComponentsInChildren<Renderer>().Length==1,"Ground details exceeded the existing placement/renderer cap.");
                             VoxelTropicalPreview.Check(mesh.vertexCount<=65535||mesh.indexFormat==UnityEngine.Rendering.IndexFormat.UInt32,"Dense foliage index overflow.");
                         }
                         foreach(var instance in road.GetComponentsInChildren<VoxelSceneryInstance>())
                             VoxelTropicalPreview.Check(!instance.GetComponent<MeshRenderer>().enabled,"A tropical tree bypassed instancing.");
                     }
-                    if(++frame<230){trackDistanceField.SetValue(car,frame*12f);return;}
+                    if(++frame<StreamingFrames){trackDistanceField.SetValue(car,frame*12f);return;}
                     VoxelTropicalPreview.Check(car.TrackDistance>2700,"Route did not cross multiple independently composed sections.");
                     VoxelTropicalPreview.Check(lanesSeen==(1<<road.laneCount)-1,"Moving visibility checks did not visit every lane.");
                     VoxelTropicalPreview.Check(checkedSprayLifecycle,"Live spray lifecycle check did not run.");
+                    if(road.trackDefinition.landscape.scenicLandmarks)VoxelTropicalPreview.Check(maxScenic>0,"Live scenic landmarks never streamed.");
+                    if(road.trackDefinition.landscape.groundDetails)VoxelTropicalPreview.Check(maxDetails>0,"Live ground details never streamed.");
                     var landscape=road.GetComponent<VoxelRoadLandscape>();
                     for(int i=0;i<20;i++)landscape.Refresh(road,road.trackDefinition.landscape);
                     long before=GC.GetAllocatedBytesForCurrentThread();
@@ -154,8 +167,8 @@ namespace VoxelRacer.Editor
                     for(int i=0;i<sources.Length;i++)VoxelTropicalPreview.Check(sourceJson[i]==EditorJsonUtility.ToJson(sources[i]),"Live QA changed an authored asset.");
                     Object.Destroy(root);root=null;phase=1;
                 }
-                else if(terrain.All(m=>m==null))
-                    Finish($"PASS (Play Mode): 2,748m of real Update-driven road recycling with the car's lane-change controller visiting every lane; variable coastal intervals and independent right-side features; countdown bend integration and prepared-opening forest cache reuse without rebuilding; full-height forest LODs use instancing and bounded batches; dense undergrowth uses 32-bit indices when required; five terrain meshes reused and released after deferred destruction. Waterfall spray emits near the camera within its 64-particle cap, clears through native OnDisable, and remains stopped at distance. Maximum cached forest trees {maxTrees}, cached distant props {maxCache}, features {maxLandmarks}. Cached landscape refresh: {cachedAllocation} managed bytes over 1,000 calls. Source assets, material caches, RNG, clock and editor scene retained. This is editor validation, not phone CPU/GPU profiling.");
+                else if(terrain.All(m=>m==null)&&streamedScenic.All(m=>m==null))
+                    Finish($"PASS (Play Mode): {(StreamingFrames-1)*12:N0}m of real Update-driven road recycling with the car's lane-change controller visiting every lane; variable coastal intervals and independent right-side features; countdown bend integration and prepared-opening forest cache reuse without rebuilding; full-height forest LODs use instancing and bounded batches; dense undergrowth uses 32-bit indices when required; five terrain meshes and all tracked scenic instances released after deferred destruction. Ground details stay within existing section placement/renderer caps (maximum {maxDetails} details in a section). Maximum cached scenic landmarks {maxScenic}. Waterfall spray emits near the camera within its 64-particle cap, clears through native OnDisable, and remains stopped at distance. Maximum cached forest trees {maxTrees}, cached distant props {maxCache}, features {maxLandmarks}. Cached landscape refresh: {cachedAllocation} managed bytes over 1,000 calls. Source assets, material caches, RNG, clock and editor scene retained. This is editor validation, not phone CPU/GPU profiling.");
             }
             catch(Exception e){Finish("FAIL: "+e);}
         }

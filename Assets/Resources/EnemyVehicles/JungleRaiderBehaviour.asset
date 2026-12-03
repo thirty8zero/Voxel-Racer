@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a081ce8201015e242a780521b5db76af, type: 3}
   m_Name: JungleRaiderBehaviour
   m_EditorClassIdentifier: Assembly-CSharp::VoxelRacer.VoxelPsychoBugTuning
-  decisionInterval: 1.25
+  decisionInterval: 0.5
   acceleration: 14
   braking: 20
   maximumSpeedMultiplier: 1.16
@@ -27,6 +27,7 @@ MonoBehaviour:
   maximumReverseSpeed: 0
   maximumDistanceBehind: 75
   maximumDistanceAhead: 200
+  ignoreRoadSurfaceHazards: 1
   weaveThroughTraffic: 1
   weaveChance: 0
   trafficClearance: 2
@@ -40,10 +41,11 @@ MonoBehaviour:
   maximumShootingDuration: 2.2
   maximumTimeBetweenShootingWindows: 16
   shootingPositioningTimeout: 4
+  sideAttack: 1
   sideRamEnabled: 1
-  sideRamChance: 0.12
+  sideRamChance: 1
   initialRamChance: 0.08
-  initialRamDelay: 6
+  initialRamDelay: 3
   ramOnPassingAlignment: 0
   minimumRamSpeed: 6
   minimumAlignmentSpeed: 14
@@ -52,28 +54,38 @@ MonoBehaviour:
   ramReturnSlowdownDistance: 50
   ramReturnClosingResponse: 8
   ramReturnAcceleration: 18
-  ramReturnSpeedFraction: 0.78
-  ramReturnBraking: 24
+  ramReturnSpeedFraction: 0.1
+  ramReturnBraking: 30
   alignmentTolerance: 0.8
   ramSpeedTolerance: 1
-  alignmentHoldDuration: 0.15
-  positioningTimeout: 6
+  alignmentHoldDuration: 0.1
+  positioningTimeout: 4
   repositionDistanceAhead: 18
-  warningDuration: 0.85
+  warningDuration: 0.55
   pullAwayDistance: 0.18
   slamSpeed: 7
   slamTimeout: 1.1
-  minimumAttackCooldown: 7
-  maximumAttackCooldown: 11
+  minimumAttackCooldown: 3
+  maximumAttackCooldown: 5
   sideRamDamageMin: 5
   sideRamDamageMax: 9
   playerCollisionHalfWidth: 1.3
   playerCollisionHalfLength: 2.5
   maximumSimultaneousRams: 1
-  recoveryDuration: 1.4
-  recoveryDistanceAhead: 12
+  shotgunDamageMin: 50
+  shotgunDamageMax: 100
+  shotgunExtensionDuration: 0.35
+  shotgunRetractionDuration: 0.25
+  shotgunRange: 8
+  shotgunSpreadAngle: 6
+  shotgunEscapeClosingSpeed: 40
+  shotgunEscapeAcceleration: 50
+  behindPlayerEscape: 1
+  behindPlayerEscapeDistance: 5
+  recoveryDuration: 0.65
+  recoveryDistanceAhead: 110
   playerRamInterrupts: 1
-  staggerDuration: 1.7
+  staggerDuration: 1
   feintChance: 0
   damageEvasion: 1
   damageEvasionChance: 0.75

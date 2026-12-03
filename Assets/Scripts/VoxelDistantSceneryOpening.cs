@@ -157,6 +157,7 @@ namespace VoxelRacer
                 float rightX=(b.point-a.point).normalized.z;
                 float lateral=(position.x-centre.x)*Mathf.Max(.1f,rightX);
                 if(lateral-radius < -profile.BeachInnerExtent(distance,road.roadWidth)+.3f)return false;
+                if(!profile.AllowsScenicVegetation(position,radius,distance,featureFrame,road.roadWidth,lateral))return false;
                 if(profile.integratedScenery&&lateral+radius<0)return true;
                 return profile.integratedScenery?profile.AllowsFeatureVegetation(position,radius,distance,featureFrame,lowCover):!profile.IsReserved(distance,lateral,radius);
             }

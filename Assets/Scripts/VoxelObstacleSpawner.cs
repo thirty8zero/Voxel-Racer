@@ -5,7 +5,7 @@ using Unity.Profiling;
 namespace VoxelRacer
 {
     /// <summary>Creates simple lane obstacles ahead of the moving car.</summary>
-    public sealed class VoxelObstacleSpawner : MonoBehaviour
+    public sealed partial class VoxelObstacleSpawner : MonoBehaviour
     {
         public static VoxelObstacleSpawner Active { get; private set; }
         public int WavesSpawned { get; private set; }
@@ -211,6 +211,16 @@ namespace VoxelRacer
 
         private void CreateEnemy(EndlessVoxelRoad path, float distance, float offset, VoxelEnemyVehicleTuning selected)
         {
+            if(selected.parachuteArrival!=null&&selected.parachuteArrival.enabled)
+            {
+                if(!VoxelParachuteArrival.CanSpawn(this,selected))return;
+                var arrival=new GameObject(selected.displayName+" Parachute Arrival").AddComponent<VoxelParachuteArrival>();
+                arrival.transform.SetParent(transform,false);
+                int lane=Mathf.RoundToInt(offset/Mathf.Max(.1f,laneWidth)+(laneCount-1)*.5f);
+                arrival.Configure(this,target,path,selected,lane);
+                if(activeSpawnWave>0)lastEnemySpawnWave=activeSpawnWave;
+                return;
+            }
             var enemy = new GameObject(selected.displayName).AddComponent<VoxelEnemyCar>();
             enemy.transform.SetParent(transform);
             enemy.Configure(target, obstacleCarTuning, selected, path, distance, offset);
@@ -232,10 +242,12 @@ namespace VoxelRacer
                 if (entry?.vehicle == null || entry.vehicle.modelPrefab == null ||
                     !(entry.spawnWeight > 0f) || float.IsInfinity(entry.spawnWeight)) continue;
                 laneChoices.Clear();
+                bool airborne=entry.vehicle.parachuteArrival!=null&&entry.vehicle.parachuteArrival.enabled;
+                if(airborne&&!VoxelParachuteArrival.CanSpawn(this,entry.vehicle))continue;
                 for (int lane = 0; lane < laneCount; lane++)
                 {
                     float offset = GetLaneOffset(lane);
-                    if (IsDroughtEnemyLaneSafe(entry.vehicle, offset, distance)) laneChoices.Add(offset);
+                    if (airborne||IsDroughtEnemyLaneSafe(entry.vehicle, offset, distance)) laneChoices.Add(offset);
                 }
                 if (laneChoices.Count == 0) continue;
                 // Weighted reservoir draw among eligible types; an unsafe selected
@@ -254,6 +266,7 @@ namespace VoxelRacer
 
         private bool IsDroughtEnemyLaneSafe(VoxelEnemyVehicleTuning vehicle, float offset, float distance)
         {
+            if(VoxelParachuteArrival.BlocksLane(transform,target.TrackPath,offset,vehicle.collisionHalfWidth))return false;
             float length = Mathf.Max(.1f, vehicle.collisionHalfLength);
             float width = Mathf.Max(.1f, vehicle.collisionHalfWidth);
             const float margin = VoxelObstacleCar.TrafficGap;
@@ -301,6 +314,8 @@ namespace VoxelRacer
                     var selected = obstacleCarTuning.ChooseEnemyVehicle();
                     if (selected != null)
                     {
+                        if(selected.parachuteArrival!=null&&selected.parachuteArrival.enabled)
+                        {CreateEnemy(path,distance,GetLaneOffset(Random.Range(0,laneCount)),selected);return;}
                         if (!TryFindEmptyVehicleLane(out float enemyLaneOffset)) return;
                         CreateEnemy(path, distance, enemyLaneOffset, selected);
                         return;
@@ -494,6 +509,7 @@ namespace VoxelRacer
 
         private bool HasAnyVehicleInLane(float candidateOffset)
         {
+            if(VoxelParachuteArrival.BlocksLane(transform,target.TrackPath,candidateOffset,laneWidth*.4f))return true;
             foreach (var civilian in laneTraffic)
                 if (IsInLane(civilian.LaneOffset, candidateOffset))
                     return true;
@@ -507,6 +523,7 @@ namespace VoxelRacer
 
         private bool HasEnemyInLane(float candidateOffset)
         {
+            if(VoxelParachuteArrival.BlocksLane(transform,target.TrackPath,candidateOffset,laneWidth*.4f))return true;
             foreach (var enemy in laneEnemies)
                 if (enemy.OccupiesLane(candidateOffset, laneWidth))
                     return true;
@@ -540,6 +557,7 @@ namespace VoxelRacer
 
         private bool IsEnemyLaneClear(VoxelEnemyCar requester, float candidateOffset)
         {
+            if(VoxelParachuteArrival.BlocksLane(transform,target.TrackPath,candidateOffset,requester.Tuning.collisionHalfWidth))return false;
             // The interceptor travels forward, so objects already behind it (between
             // the interceptor and player) are safe to merge behind. Only objects at
             // or ahead of it can be reached and therefore block the lane change.

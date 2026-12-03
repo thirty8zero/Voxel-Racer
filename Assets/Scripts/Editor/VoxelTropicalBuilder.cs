@@ -116,8 +116,10 @@ namespace VoxelRacer.Editor
                 sequence.tracks = sequence.tracks.Concat(new[] { track }).ToArray(); EditorUtility.SetDirty(sequence);
             }
             BuildForestLods();
+            UpdateRegionalVegetation();
             UpdateRoadAppearance();
             UpdateSceneryIntegrationAssets();
+            UpdateGroundDetailsAndLandmarks();
             AssetDatabase.SaveAssets();
             if (sourceJson != EditorJsonUtility.ToJson(source) || roadJson != EditorJsonUtility.ToJson(source.roadTuning) ||
                 trafficJson != EditorJsonUtility.ToJson(source.obstacleCarTuning) || missionJson != EditorJsonUtility.ToJson(source.missionTuning))
@@ -143,7 +145,8 @@ namespace VoxelRacer.Editor
                 var filter=entry.prefab.GetComponent<MeshFilter>();var renderer=entry.prefab.GetComponent<MeshRenderer>();
                 if(filter==null||renderer==null||filter.sharedMesh==null)continue;
                 string label=entry.prefab.name;var draft=new Draft();
-                if(label.StartsWith("Palm"))
+                if(TryMiddlePlantDraft(label,true,out var middleDraft))draft=middleDraft;
+                else if(label.StartsWith("Palm"))
                 {
                     int.TryParse(label.Substring(4),out int number);float height=11.2f+Mathf.Max(0,number-1)*1.7f;
                     var crown=new Vector3((number-2)*.7f,height,0);
@@ -180,7 +183,9 @@ namespace VoxelRacer.Editor
                 var vertices=low.vertices;
                 for(int i=0;i<vertices.Length;i++)vertices[i]=sourceBounds.center+Vector3.Scale(vertices[i]-lowBounds.center,ratio);
                 low.vertices=vertices;low.RecalculateBounds();low.RecalculateNormals();EditorUtility.SetDirty(low);
-                models.Add(new VoxelForestPalette.Entry{prefab=entry.prefab,detailedMesh=filter.sharedMesh,canopyMesh=low,material=renderer.sharedMaterial});
+                var previous=palette.entries.FirstOrDefault(e=>e.prefab==entry.prefab);
+                models.Add(new VoxelForestPalette.Entry{prefab=entry.prefab,detailedMesh=filter.sharedMesh,canopyMesh=low,material=renderer.sharedMaterial,
+                    middleLayer=previous!=null&&previous.middleLayer,regionWeights=previous!=null?previous.regionWeights:Vector4.one});
             }
             palette.entries=models.ToArray();EditorUtility.SetDirty(palette);
             if(profile.forestPalette==null){profile.forestPalette=palette;EditorUtility.SetDirty(profile);}

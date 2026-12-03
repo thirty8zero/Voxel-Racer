@@ -16,6 +16,15 @@ namespace VoxelRacer
         private float particleSizeMultiplier = 1f;
         private Vector3 previousPosition;
         private static Material particleMaterial;
+        internal static Material SharedParticleMaterial
+        {
+            get
+            {
+                if(particleMaterial==null)
+                    particleMaterial=new Material(Resources.Load<Shader>("Effects/VehicleDamageParticle")) {name="Vehicle Damage Particles"};
+                return particleMaterial;
+            }
+        }
         public bool SmokeActive {get;private set;}
         public bool FireActive {get;private set;}
 
@@ -74,9 +83,7 @@ namespace VoxelRacer
                 new[]{new GradientAlphaKey(0,0),new GradientAlphaKey(flame?1:.85f,.08f),new GradientAlphaKey(flame?.9f:.65f,.6f),new GradientAlphaKey(0,1)});
             colour.color=gradient;
             var renderer=go.GetComponent<ParticleSystemRenderer>();
-            if(particleMaterial==null)
-                particleMaterial=new Material(Resources.Load<Shader>("Effects/VehicleDamageParticle")) {name="Vehicle Damage Particles"};
-            renderer.sharedMaterial=particleMaterial;
+            renderer.sharedMaterial=SharedParticleMaterial;
             renderer.renderMode=ParticleSystemRenderMode.Billboard;renderer.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;renderer.receiveShadows=false;
             ps.Play();return ps;
         }

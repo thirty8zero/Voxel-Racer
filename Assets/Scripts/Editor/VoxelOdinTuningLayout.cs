@@ -40,6 +40,10 @@ namespace VoxelRacer.Editor
     [CustomEditor(typeof(VoxelBoostTuning),true),CanEditMultipleObjects] internal sealed class VoxelBoostOdinEditor:VoxelOdinTuningEditor {}
     [CustomEditor(typeof(VoxelMineLayerTuning)),CanEditMultipleObjects] internal sealed class VoxelMineOdinEditor:VoxelOdinTuningEditor {}
     [CustomEditor(typeof(VoxelPsychoBugTuning)),CanEditMultipleObjects] internal sealed class VoxelPsychoBugOdinEditor:VoxelOdinTuningEditor {}
+    [CustomEditor(typeof(VoxelParachuteArrivalTuning)),CanEditMultipleObjects] internal sealed class VoxelParachuteArrivalOdinEditor:VoxelOdinTuningEditor {}
+    [CustomEditor(typeof(VoxelRoofMissileTuning)),CanEditMultipleObjects] internal sealed class VoxelRoofMissileOdinEditor:VoxelOdinTuningEditor {}
+    [CustomEditor(typeof(VoxelLandscapeProfile)),CanEditMultipleObjects] internal sealed class VoxelLandscapeOdinEditor:VoxelOdinTuningEditor {}
+    [CustomEditor(typeof(VoxelForestPalette)),CanEditMultipleObjects] internal sealed class VoxelForestPaletteOdinEditor:VoxelOdinTuningEditor {}
     [CustomEditor(typeof(VoxelDestructionRewards)),CanEditMultipleObjects] internal sealed class VoxelRewardsOdinEditor:VoxelOdinTuningEditor {}
     [CustomEditor(typeof(VoxelCivilianTrafficSet)),CanEditMultipleObjects] internal sealed class VoxelCivilianTrafficSetOdinEditor:VoxelOdinTuningEditor {}
 
@@ -48,7 +52,7 @@ namespace VoxelRacer.Editor
         public static bool IsUpgrade(Type t) => t==typeof(VoxelGunTuning)||t==typeof(VoxelArmorTuning)||t==typeof(VoxelEngineUpgradeTuning)||
             t==typeof(VoxelMissileLauncherTuning)||t==typeof(VoxelPloughTuning)||t==typeof(VoxelUnderbodyArmorTuning)||t==typeof(VoxelPerformanceWheelTuning)||t==typeof(VoxelWheelSpikeTuning)||t==typeof(VoxelBoostUpgradeTuning);
         public static bool Supports(Type t) => VoxelContentOdinLayout.Supports(t)||IsUpgrade(t)||typeof(VoxelBoostTuning).IsAssignableFrom(t)||t==typeof(VoxelCarTuning)||
-            t==typeof(VoxelEnemyVehicleTuning)||t==typeof(VoxelObstacleCarTuning)||t==typeof(VoxelCivilianTrafficSet)||t==typeof(VoxelMissionTuning)||t==typeof(VoxelMineLayerTuning)||t==typeof(VoxelPsychoBugTuning)||t==typeof(VoxelDesertFoliageTuning)||t==typeof(VoxelDestructionRewards);
+            t==typeof(VoxelEnemyVehicleTuning)||t==typeof(VoxelObstacleCarTuning)||t==typeof(VoxelCivilianTrafficSet)||t==typeof(VoxelMissionTuning)||t==typeof(VoxelMineLayerTuning)||t==typeof(VoxelPsychoBugTuning)||t==typeof(VoxelParachuteArrivalTuning)||t==typeof(VoxelRoofMissileTuning)||t==typeof(VoxelLandscapeProfile)||t==typeof(VoxelForestPalette)||t==typeof(VoxelDesertFoliageTuning)||t==typeof(VoxelDestructionRewards);
         public override void ProcessChildMemberAttributes(InspectorProperty parent,MemberInfo member,List<Attribute> attributes)
         {
             var type=parent.ValueEntry.TypeOfValue;
@@ -57,6 +61,14 @@ namespace VoxelRacer.Editor
             string group=VoxelTrackOdinLayout.Section(member.DeclaringType,name);
             if(VoxelContentOdinLayout.Supports(type)) group=VoxelContentOdinLayout.Configure(type,name,group,attributes);
             if(IsUpgrade(type)) group=UpgradeSection(type,name,group);
+            if(type==typeof(VoxelLandscapeProfile))
+            {
+                if((group=="Regional Vegetation"&&name!="regionalVegetation")||group=="Middle Layer Vegetation")
+                    attributes.Add(new ShowIfAttribute("regionalVegetation"));
+                if(name=="forestPalette")attributes.Add(new InlineEditorAttribute());
+                if(group=="Ground Details"&&name!="groundDetails")attributes.Add(new ShowIfAttribute("groundDetails"));
+                if(group=="Scenic Landmarks"&&name!="scenicLandmarks")attributes.Add(new ShowIfAttribute("scenicLandmarks"));
+            }
             if (type == typeof(VoxelMissileLauncherTuning) && name == "weapon")
             { group = "Weapon Settings"; attributes.Add(new InlineEditorAttribute()); }
             if (type == typeof(VoxelGunTuning) && name.StartsWith("missile") && name != "missileCooldownSeconds")
@@ -108,8 +120,12 @@ namespace VoxelRacer.Editor
             }
             if(type==typeof(VoxelEnemyVehicleTuning) && name=="mineLayer")
             {group="Mine Laying";attributes.Add(new InlineEditorAttribute());}
+            if(type==typeof(VoxelEnemyVehicleTuning) && name=="parachuteArrival")
+            {group="Parachute Arrival";attributes.Add(new InlineEditorAttribute());attributes.Add(new LabelTextAttribute("Arrival Settings"));}
+            if(type==typeof(VoxelEnemyVehicleTuning) && name=="roofMissileAttack")
+            {group="Roof Missile Attack";attributes.Add(new InlineEditorAttribute());attributes.Add(new LabelTextAttribute("Attack Settings"));}
             if(type==typeof(VoxelEnemyVehicleTuning) && name=="psychoBug")
-            {group="Advanced Driving";attributes.Add(new InlineEditorAttribute());}
+            {group="Advanced Driving";attributes.Add(new InlineEditorAttribute());attributes.Add(new LabelTextAttribute("Driving Behaviour"));}
             if(type==typeof(VoxelEnemyVehicleTuning) && (group=="Movement" || group=="Evasive Lane Change"))
             {
                 // Advanced driving replaces phase speeds, but Configure still reads
@@ -119,7 +135,15 @@ namespace VoxelRacer.Editor
             }
             if(type==typeof(VoxelPsychoBugTuning))
             {
-                if(group=="Side Ram" && name!="sideRamEnabled") attributes.Add(new ShowIfAttribute("sideRamEnabled"));
+                if(group=="Side Attack" && name!="sideRamEnabled" && name!="sideAttack") attributes.Add(new ShowIfAttribute("sideRamEnabled"));
+                if(group=="Window Shotgun") attributes.Add(new ShowIfAttribute(
+                    name=="shotgunEscapeClosingSpeed" || name=="shotgunEscapeAcceleration"
+                    ? "@behindPlayerEscape || (sideRamEnabled && sideAttack == VoxelRacer.VoxelEnemySideAttack.WindowShotgun)"
+                    : "@sideRamEnabled && sideAttack == VoxelRacer.VoxelEnemySideAttack.WindowShotgun"));
+                if(name=="behindPlayerEscapeDistance") attributes.Add(new ShowIfAttribute("behindPlayerEscape"));
+                if(name=="sideRamDamageMin" || name=="sideRamDamageMax" || name=="pullAwayDistance" ||
+                    name=="slamSpeed" || name=="slamTimeout" || name=="initialRamChance" || name=="feintChance")
+                    attributes.Add(new HideIfAttribute("@sideAttack == VoxelRacer.VoxelEnemySideAttack.WindowShotgun"));
                 if(group=="Shooting Windows" && name!="shootingWindows") attributes.Add(new ShowIfAttribute("shootingWindows"));
                 if(group=="Damage Evasion" && name!="damageEvasion") attributes.Add(new ShowIfAttribute("damageEvasion"));
                 if(name=="maximumReverseSpeed") attributes.Add(new ShowIfAttribute("allowReverse"));

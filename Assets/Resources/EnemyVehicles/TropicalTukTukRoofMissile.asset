@@ -1,0 +1,37 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 252004ae23040ee4eb77e0b86c37d13e, type: 3}
+  m_Name: TropicalTukTukRoofMissile
+  m_EditorClassIdentifier: Assembly-CSharp::VoxelRacer.VoxelRoofMissileTuning
+  attackEnabled: 1
+  initialDelay: 2
+  fireInterval: 3
+  fireChance: 0.75
+  minimumPlayerDistance: 12
+  maximumPlayerDistance: 140
+  doorOpeningDuration: 0.45
+  launcherRiseDuration: 0.55
+  readyDuration: 0.4
+  afterShotDuration: 0.3
+  launcherLowerDuration: 0.55
+  doorClosingDuration: 0.45
+  raisedHealthBarHeight: 4.4
+  healthBarMoveDuration: 0.2
+  damageVoxelsMin: 100
+  damageVoxelsMax: 150
+  areaOfEffectRadius: 1.8
+  missilePrefab: {fileID: 3147464013120486384, guid: ff3fd5f37648db348af0efc0668ebd0c, type: 3}
+  projectileSpeed: 40
+  maximumRange: 150
+  descentDistance: 14
+  cruiseHeight: 0.65
+  followRoad: 1

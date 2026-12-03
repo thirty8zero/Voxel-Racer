@@ -203,7 +203,7 @@ namespace VoxelRacer.Editor
                         "Confirmed missile side was not purchased at its quoted price");
                     Check(!VoxelMissileUpgradeState.TryPurchase(fit, definition, side), "Duplicate side purchase allowed");
                 }
-                Check(VoxelCurrencyState.Balance == 200, "Wrong purchase price");
+                Check(VoxelCurrencyState.Balance == 20, "Purchases did not retain the funded 20-unit remainder");
                 VoxelMissileUpgradeState.ApplyTo(car.transform, definition);
                 Check(car.TotalIntegrityVoxels == integrity && car.MissingIntegrityVoxels == 1, "Missiles altered existing integrity");
                 var next = MakeCar(root.transform, definition); VoxelMissileUpgradeState.ApplyTo(next.transform, definition); VoxelCarRunState.Apply(next, definition);
@@ -324,7 +324,7 @@ namespace VoxelRacer.Editor
                 Render(preview, "BodyHidden", true);
                 foreach (var r in body) r.enabled = false;
                 Render(preview, "UpgradesOnly", false);
-                Check(VoxelCurrencyState.Balance == 200 && VoxelMissileUpgradeState.IsPurchased(false) && VoxelMissileUpgradeState.IsPurchased(true), "Preview changed ownership");
+                Check(VoxelCurrencyState.Balance == 20 && VoxelMissileUpgradeState.IsPurchased(false) && VoxelMissileUpgradeState.IsPurchased(true), "Preview changed ownership");
                 VoxelMissileUpgradeState.BeginNewRun(); Check(!VoxelMissileUpgradeState.IsPurchased(false) && !VoxelMissileUpgradeState.IsPurchased(true), "New run did not reset launchers");
                 File.WriteAllText("Temp/Missile/Validation.txt", "PASS: independent shop sides with placement/confirmation, affordability, duplicate prevention, persistence, integrity, automatic left/right fit slots, paired continuous chassis supports contacting protected roof rails/cross brace on both sides, three combined bracket meshes with no added draw calls/colliders, isolated/combined/body-hidden/upgrades-only previews, mirrored muzzle/flight, bumper descent, smoke/exhaust configuration, swept collider-free contact, spherical voxel carve, once-per-car damage, protected/outside voxels, run reset. Edit Mode; cash/ownership/damage/random state restored.");
                 Debug.Log(File.ReadAllText("Temp/Missile/Validation.txt"));

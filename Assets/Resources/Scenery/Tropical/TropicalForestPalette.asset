@@ -17,31 +17,71 @@ MonoBehaviour:
     detailedMesh: {fileID: 4300000, guid: adfcae7e9ea31a74583b4a0f0953bedc, type: 2}
     canopyMesh: {fileID: 4300000, guid: e46f993ff4329f44da2c3b0ff581183c, type: 2}
     material: {fileID: 2100000, guid: e7407ac4f7b69864d92ccea5e80f8197, type: 2}
+    regionWeights: {x: 4, y: 0.4, z: 0.3, w: 1.1}
+    middleLayer: 0
   - prefab: {fileID: 293226985080576021, guid: 3cf3b097957e1a340a9bf05a952dd556, type: 3}
     detailedMesh: {fileID: 4300000, guid: 1820d74ea7c3417458059505276ff17c, type: 2}
     canopyMesh: {fileID: 4300000, guid: 78b5bc5aa156d0e49af4265a51021a50, type: 2}
     material: {fileID: 2100000, guid: e7407ac4f7b69864d92ccea5e80f8197, type: 2}
+    regionWeights: {x: 4, y: 0.4, z: 0.3, w: 1.1}
+    middleLayer: 0
   - prefab: {fileID: 2594691662248238153, guid: 2316155ac401f1640b52ead5a6507299, type: 3}
     detailedMesh: {fileID: 4300000, guid: 9fc737365cccc55469993afc9826f8a0, type: 2}
     canopyMesh: {fileID: 4300000, guid: c521ac3a96325894c8d792794b636d51, type: 2}
     material: {fileID: 2100000, guid: e7407ac4f7b69864d92ccea5e80f8197, type: 2}
+    regionWeights: {x: 4, y: 0.4, z: 0.3, w: 1.1}
+    middleLayer: 0
   - prefab: {fileID: 1049654431008481819, guid: d3c50a25729203447b0d84883209f276, type: 3}
     detailedMesh: {fileID: 4300000, guid: 3e36c17277c4a0a47a55484c444fdee4, type: 2}
     canopyMesh: {fileID: 4300000, guid: 5f2721af2114c0445a828f04107412b9, type: 2}
     material: {fileID: 2100000, guid: e7407ac4f7b69864d92ccea5e80f8197, type: 2}
+    regionWeights: {x: 4, y: 0.4, z: 0.3, w: 1.1}
+    middleLayer: 0
   - prefab: {fileID: 908622707384105966, guid: 730d27027f16f5f4aa0d8833ffb06143, type: 3}
     detailedMesh: {fileID: 4300000, guid: b570259077399b046b9d58cd57358ff4, type: 2}
     canopyMesh: {fileID: 4300000, guid: dc375590135f8b44d90dd46eb6a01c1f, type: 2}
     material: {fileID: 2100000, guid: e7407ac4f7b69864d92ccea5e80f8197, type: 2}
+    regionWeights: {x: 0.18, y: 2.8, z: 0.6, w: 1}
+    middleLayer: 0
   - prefab: {fileID: 5659156816064426712, guid: dba2997a253798540939d808fe214fa0, type: 3}
     detailedMesh: {fileID: 4300000, guid: 19c56ef507b713b45a2e463492aa53c8, type: 2}
     canopyMesh: {fileID: 4300000, guid: 8201f89d1317e5c41b83beb7b27e046b, type: 2}
     material: {fileID: 2100000, guid: e7407ac4f7b69864d92ccea5e80f8197, type: 2}
+    regionWeights: {x: 0.18, y: 2.8, z: 0.6, w: 1}
+    middleLayer: 0
   - prefab: {fileID: 7818951907587413251, guid: cbfebb1d61a5da74fb91115203767b0f, type: 3}
     detailedMesh: {fileID: 4300000, guid: fec3930f58125d04185d83b8011dfe1d, type: 2}
     canopyMesh: {fileID: 4300000, guid: 61c94533f35542b43919e27cbe49027f, type: 2}
     material: {fileID: 2100000, guid: e7407ac4f7b69864d92ccea5e80f8197, type: 2}
+    regionWeights: {x: 0.18, y: 2.8, z: 0.6, w: 1}
+    middleLayer: 0
   - prefab: {fileID: 2657664734149473815, guid: 427971ebfb0d95043ad6fb104870c324, type: 3}
     detailedMesh: {fileID: 4300000, guid: 2e27868bdd4c5e9458d0b04c5f96bcd7, type: 2}
     canopyMesh: {fileID: 4300000, guid: 41591974732394245a624ff182228ab0, type: 2}
     material: {fileID: 2100000, guid: e7407ac4f7b69864d92ccea5e80f8197, type: 2}
+    regionWeights: {x: 0.4, y: 0.65, z: 8, w: 0.15}
+    middleLayer: 0
+  - prefab: {fileID: 474499222708791399, guid: 23cabf731d0f63b4e86fcd6bf046bcef, type: 3}
+    detailedMesh: {fileID: 4300000, guid: 36c8d0a1de79b4d4abb9d9db3a58d936, type: 2}
+    canopyMesh: {fileID: 4300000, guid: d07357d5465b6c8499799f9892df72eb, type: 2}
+    material: {fileID: 2100000, guid: e7407ac4f7b69864d92ccea5e80f8197, type: 2}
+    regionWeights: {x: 0.4, y: 2, z: 1.2, w: 1.7}
+    middleLayer: 1
+  - prefab: {fileID: 5012017157379590069, guid: a8e3f665489123048bfcc70979aa0bc1, type: 3}
+    detailedMesh: {fileID: 4300000, guid: 39c69c3b3dd256b4e80842a7063d1949, type: 2}
+    canopyMesh: {fileID: 4300000, guid: 2faf72414cc66f04c9b9d725bbe2b2fd, type: 2}
+    material: {fileID: 2100000, guid: e7407ac4f7b69864d92ccea5e80f8197, type: 2}
+    regionWeights: {x: 3, y: 0.5, z: 0.5, w: 0.65}
+    middleLayer: 1
+  - prefab: {fileID: 7319125638665473325, guid: ec0bb68868846a542ac26dca0316eafb, type: 3}
+    detailedMesh: {fileID: 4300000, guid: 17f69507d63c5784c85dcf3a1a42b8bf, type: 2}
+    canopyMesh: {fileID: 4300000, guid: 189d205885199244db1ada737c4674e0, type: 2}
+    material: {fileID: 2100000, guid: e7407ac4f7b69864d92ccea5e80f8197, type: 2}
+    regionWeights: {x: 0.3, y: 2.2, z: 2, w: 0.4}
+    middleLayer: 1
+  - prefab: {fileID: 2510639356014874214, guid: e3b674c42329edd45929b56d17ef8e08, type: 3}
+    detailedMesh: {fileID: 4300000, guid: 0634d7bb92832f74e9ca60bccb7e5ab8, type: 2}
+    canopyMesh: {fileID: 4300000, guid: 9885a6afbbeba314b80a37a12793e0a2, type: 2}
+    material: {fileID: 2100000, guid: e7407ac4f7b69864d92ccea5e80f8197, type: 2}
+    regionWeights: {x: 1.2, y: 0.45, z: 1.1, w: 0.6}
+    middleLayer: 1

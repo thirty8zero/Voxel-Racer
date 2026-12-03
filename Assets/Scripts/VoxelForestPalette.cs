@@ -13,6 +13,10 @@ namespace VoxelRacer
             public GameObject prefab;
             public Mesh detailedMesh, canopyMesh;
             public Material material;
+            [Tooltip("Relative regional preferences: X = coast, Y = jungle, Z = banana grove, W = rocky edge.")]
+            public Vector4 regionWeights = Vector4.one;
+            [Tooltip("Uses the separate middle-layer population, setback and draw-distance controls.")]
+            public bool middleLayer;
         }
         public Entry[] entries=Array.Empty<Entry>();
     }

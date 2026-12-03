@@ -68,11 +68,17 @@ namespace VoxelRacer.Editor
                 if (!mount.TryBeginShot(out int count) || count != 1 || mount.TryBeginShot(out _)) throw new Exception("Ammo/cooldown gating failed");
                 VoxelMissileValidation.Call(mount, "FireProjectile"); car.enabled = false; mount.enabled = false;
                 missile = Object.FindObjectsByType<VoxelMissileProjectile>(FindObjectsSortMode.None).Single();
+                // This fixture fires at x=1000 outside the user's camera. Authored smoke
+                // may pause when culled; observe its live simulation on this instance only.
+                foreach (var particles in missile.GetComponentsInChildren<ParticleSystem>())
+                { var main = particles.main; main.cullingMode = ParticleSystemCullingMode.AlwaysSimulate; }
                 SetupCooldown();
                 ValidateExpiry();
                 enemyTuning = ScriptableObject.CreateInstance<VoxelEnemyVehicleTuning>(); enemyTuning.vehicleHealth = 1000;
                 enemy = VoxelMissileValidation.MakeTarget(root.transform, enemyTuning,
-                    new Vector3(1000, 20, 25));
+                    // Leave several simulation frames for trails even when the first
+                    // post-setup frame reaches Unity's 0.333s delta-time limit.
+                    new Vector3(1000, 20, 70));
                 foreach(var r in enemy.GetComponentsInChildren<MeshRenderer>())
                     if(Mathf.Abs(r.transform.localPosition.x) < 1.9f) r.gameObject.SetActive(false);
                 started = Time.realtimeSinceStartup; sawEffects = false; EditorApplication.update += Tick;

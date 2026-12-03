@@ -30,9 +30,10 @@ namespace VoxelRacer
             var pose = LandscapeFrameAtZ(position.z, out float distance);
             float lateral = (position.x - pose.position.x) * Mathf.Max(.1f, pose.right.x);
             if (lateral - radius < -profile.BeachInnerExtent(distance, roadWidth) + .3f) return false;
+            landscapeExistingFrame??=ExistingLandscapeFrame;
+            if(!profile.AllowsScenicVegetation(position,radius,distance,landscapeExistingFrame,roadWidth,lateral))return false;
             if(!profile.integratedScenery)return !profile.IsReserved(distance, lateral, radius);
             if(lateral+radius<0)return true;
-            landscapeExistingFrame??=ExistingLandscapeFrame;
             return profile.AllowsFeatureVegetation(position,radius,distance,landscapeExistingFrame,lowCover);
         }
 

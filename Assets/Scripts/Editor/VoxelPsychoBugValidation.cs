@@ -64,6 +64,7 @@ namespace VoxelRacer.Editor
                 Property(Player,"TrackDistance",Player.TrackDistance+Player.CurrentSpeed*dt);Call(Player,"ApplyTrackPose");
                 Call(Enemy,"AdvancePsychoBug",dt);Call(Enemy,"ApplyTrackPose");
                 if(contacts)Call(Enemy,"CheckVehicleContact");
+                Call(Enemy,"UpdateWindowShotgun",dt);
             }
             internal void Wait(PsychoBugPhase phase,float timeout=12)
             {

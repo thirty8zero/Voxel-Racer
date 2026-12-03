@@ -92,13 +92,14 @@ namespace VoxelRacer
             preparedBossScale = bossEntrance != null ? bossEntrance.transform.localScale : Vector3.one;
         }
         public static bool Trace(Vector3 start, Vector3 direction, float length, out VoxelMissileTarget target,
-            out Transform voxel, out Vector3 point, out float distance, float laneHalfWidth = 0f)
+            out Transform voxel, out Vector3 point, out float distance, float laneHalfWidth = 0f, Transform excludedOwner = null)
         {
             using var profile = traceMarker.Auto();
             target = null; voxel = null; point = default; distance = length;
             foreach (var t in Active)
             {
                 if (t == null || !t.isActiveAndEnabled) continue;
+                if (excludedOwner != null && t.transform.IsChildOf(excludedOwner)) continue;
                 t.Prepare();
                 if (!t.Alive) continue;
                 if (t.transform.lossyScale.sqrMagnitude < .00001f) continue;

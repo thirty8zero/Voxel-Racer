@@ -65,7 +65,7 @@ namespace VoxelRacer.Editor
                 var bossSource = Resources.Load<VoxelBossDefinition>("Bosses/RedVanBoss");
                 snapshots[bossSource] = EditorJsonUtility.ToJson(bossSource);
 
-                foreach (string name in new[] { "BlackInterceptorTuning", "BI_MineLayerTuning", "PsychoBugEnemyTuning", "JungleRaiderTuning", "RadarInterceptorTuning" })
+                foreach (string name in new[] { "BlackInterceptorTuning", "BI_MineLayerTuning", "PsychoBugEnemyTuning", "JungleRaiderTuning", "TropicalTukTukTuning", "RadarInterceptorTuning" })
                 foreach (string mode in new[] { "Basic", "Thump", "Hostile", "HealthOnly", "MissileDirect", "MissileSplash", "RearRam", "LeftRam", "RightRam", "BoostRam", "PloughRam", "SpikeRam", "Mixed", "Completion", "AlreadyStripped" })
                 {
                     if ((mode == "Completion" || mode == "AlreadyStripped") && name == "RadarInterceptorTuning") continue;
@@ -81,7 +81,7 @@ namespace VoxelRacer.Editor
                 foreach (var source in track.obstacleCarTuning.CivilianVehiclePool)
                     RunCase(source, "CivilianWeapon", track.obstacleCarTuning, null, true);
                 RunCase(track.obstacleCarTuning.CivilianVehiclePool[0], "CivilianRam", track.obstacleCarTuning, null, true);
-                foreach (string name in new[] { "BlackInterceptorTuning", "BI_MineLayerTuning", "PsychoBugEnemyTuning", "JungleRaiderTuning", "RadarInterceptorTuning" })
+                foreach (string name in new[] { "BlackInterceptorTuning", "BI_MineLayerTuning", "PsychoBugEnemyTuning", "JungleRaiderTuning", "TropicalTukTukTuning", "RadarInterceptorTuning" })
                 foreach (string mode in new[] { "FinishWeaponSurvivor", "FinishWeaponKill", "FinishDestruction", "FinishRearRam", "FinishSideRam", "FinishRamSurvivor", "FinishMissileSurvivor", "FinishMissileKill", "FinishOtherSource" })
                 {
                     if (name == "RadarInterceptorTuning" && mode == "FinishRamSurvivor") continue;
@@ -256,9 +256,15 @@ namespace VoxelRacer.Editor
                     else Check(Count() == expected, label + ": expected " + expected + " destructible pieces, got " + Count());
                     Check(protectedPieces.All(r => r.gameObject.activeInHierarchy), label + ": protected structure removed");
                     if (!civilian && bossSource == null && mode != "AlreadyStripped")
-                        Check(destructible.Where(r => r.gameObject.activeInHierarchy).All(r =>
-                            r.GetComponentsInParent<Transform>().Any(t => t.name == "Obstacle Voxel Wheel")),
-                            label + ": wreck retained bodywork ahead of wheel pieces");
+                    {
+                        bool Wheel(MeshRenderer r) => r.GetComponentsInParent<Transform>().Any(t => t.name == VoxelVehicleDriveline.WheelName);
+                        // Compact three-wheel models can have fewer wheel pieces than the
+                        // 9.5% wreck remainder. Body-first means no wheel is removed while
+                        // bodywork remains; it does not require inflating wheel detail to fill the cap.
+                        bool bodyRemains = destructible.Any(r => r.gameObject.activeInHierarchy && !Wheel(r));
+                        Check(!bodyRemains || destructible.Where(Wheel).All(r => r.gameObject.activeInHierarchy),
+                            label + ": wreck removed wheel pieces while bodywork remained");
+                    }
                     if (!civilian && mode != "AlreadyStripped")
                     {
                         int expectedScore = mode == "Hostile" || mode == "Completion" ? 0 : tuning.destructionScore + expectedRamPoints;

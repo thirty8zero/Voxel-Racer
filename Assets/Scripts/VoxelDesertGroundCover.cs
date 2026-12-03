@@ -8,6 +8,7 @@ namespace VoxelRacer
     public sealed class VoxelDesertGroundCover : MonoBehaviour
     {
         public int ClumpCount { get; private set; }
+        public int DetailCount { get; private set; }
         private Mesh generatedMesh;
         private Vector3[] straightVertices, straightNormals, curvedVertices, curvedNormals;
         private List<Vector3> straightPivots, curvedPivots;
@@ -34,15 +35,17 @@ namespace VoxelRacer
             var growthPivots = new List<Vector3>(tuning.clumpsPerSegment * 8);
             var indices = new List<int>(tuning.clumpsPerSegment * 12);
             // Fetch asset arrays once per variant, not once per plant during chunk recycling.
-            var cards = new Card[tuning.variants.Length];
-            for (int i = 0; i < cards.Length; i++) if (tuning.variants[i] != null)
+            var landscape=road.trackDefinition!=null?road.trackDefinition.landscape:null;
+            int detailVariants=landscape!=null&&landscape.groundDetails?landscape.groundDetailMeshes.Length:0;
+            var cards = new Card[tuning.variants.Length+detailVariants];
+            for (int i = 0; i < cards.Length; i++)
             {
-                var mesh = tuning.variants[i];
+                var mesh = i<tuning.variants.Length?tuning.variants[i]:landscape.groundDetailMeshes[i-tuning.variants.Length];
+                if(mesh==null)continue;
                 cards[i] = new Card { vertices = mesh.vertices, normals = mesh.normals, uv = mesh.uv, colours = mesh.colors, triangles = mesh.triangles, bounds = mesh.bounds };
             }
             var random = new System.Random(unchecked(tuning.seed ^ Mathf.RoundToInt(startDistance) * 73856093));
             float Next() => (float)random.NextDouble();
-            var landscape=road.trackDefinition!=null?road.trackDefinition.landscape:null;
             int target=tuning.clumpsPerSegment;
             if(landscape!=null&&landscape.integratedScenery)
             {
@@ -52,7 +55,9 @@ namespace VoxelRacer
             }
             for (int attempt = 0; attempt < tuning.clumpsPerSegment * 6 && owner.ClumpCount < target; attempt++)
             {
-                var card = cards[random.Next(cards.Length)];
+                int cardIndex=random.Next(tuning.variants.Length);
+                if(detailVariants>0&&Next()<landscape.groundDetailFraction)cardIndex=tuning.variants.Length+random.Next(detailVariants);
+                var card = cards[cardIndex];
                 if (card.vertices == null) continue;
                 float scale = Mathf.Lerp(Mathf.Max(.1f, tuning.scaleRange.x), Mathf.Max(.1f, tuning.scaleRange.y), Next());
                 float radius = card.bounds.extents.magnitude * scale;
@@ -89,6 +94,7 @@ namespace VoxelRacer
                 }
                 foreach (int index in card.triangles) indices.Add(first + index);
                 owner.ClumpCount++;
+                if(cardIndex>=tuning.variants.Length)owner.DetailCount++;
             }
             owner.generatedMesh = new Mesh { name = "Batched Ground Cover", indexFormat = vertices.Count > 65535 ? IndexFormat.UInt32 : IndexFormat.UInt16 };
             owner.generatedMesh.SetVertices(vertices); owner.generatedMesh.SetNormals(normals); owner.generatedMesh.SetUVs(0, uv);

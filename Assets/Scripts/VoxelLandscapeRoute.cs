@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace VoxelRacer
 {
-    public enum VoxelLandscapeFeatureKind { Waterfall, Cliff }
+    public enum VoxelLandscapeFeatureKind { Waterfall, Cliff, FishingShelter, Ruin }
 
     public readonly struct VoxelLandscapeFeature
     {

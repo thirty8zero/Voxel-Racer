@@ -205,7 +205,7 @@ namespace VoxelRacer.Editor
             {
                 for(float y=1.085f;y<2.42f;y+=.025f)Covered(new Vector3(x,y,-2.24f),"rear skin/glass/corners");
                 for(float z=-2.295f;z<.50f;z+=.025f)Covered(new Vector3(x,2.48f,z),"roof");
-                for(float z=.675f;z<2.29f;z+=.025f)Covered(new Vector3(x,1.75f,z),"hood");
+                for(float z=.675f;z<2.29f;z+=.025f)Covered(new Vector3(x,z<.90f?1.795f:1.75f,z),"hood and raised scuttle");
                 for(int row=0;row<6;row++)Covered(new Vector3(x,1.87f+row*.10f,.78f-row*.06f),"stepped windscreen/pillars");
             }
             foreach(var pane in pieces.Where(r=>r.name=="Stepped windscreen voxel"))

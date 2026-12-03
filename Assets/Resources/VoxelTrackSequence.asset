@@ -13,7 +13,6 @@ MonoBehaviour:
   m_Name: VoxelTrackSequence
   m_EditorClassIdentifier: Assembly-CSharp::VoxelRacer.VoxelTrackSequence
   tracks:
-  - {fileID: 11400000, guid: 4d8cd4f12071bc54795ba5028296be91, type: 2}
   - {fileID: 11400000, guid: 17cd5398c4a9ce149890972317035ab6, type: 2}
   - {fileID: 11400000, guid: d9704478790f6b64db568c79dd75f1d9, type: 2}
   - {fileID: 11400000, guid: b1d4f1cbed3f74d41bce84c85cc49d9d, type: 2}
@@ -26,4 +25,9 @@ MonoBehaviour:
   - {fileID: 11400000, guid: aa49d03946034b140bef78b48b93e0b7, type: 2}
   - {fileID: 11400000, guid: 6d9abcfc930a98048a8b473a9f6d2732, type: 2}
   - {fileID: 11400000, guid: b60b849b86322de4ca25ec9771eea6c0, type: 2}
+  - {fileID: 11400000, guid: 4d8cd4f12071bc54795ba5028296be91, type: 2}
+  - {fileID: 11400000, guid: 169ec9d7746d94447b0db8abffad0835, type: 2}
+  - {fileID: 11400000, guid: 47f0d5981f5234647b595352a8980243, type: 2}
+  - {fileID: 11400000, guid: c2907bf1051d2914f860451fe713da15, type: 2}
+  - {fileID: 11400000, guid: 6e2e1ce0369f5be4da3224c67a17843d, type: 2}
   loopSequence: 1

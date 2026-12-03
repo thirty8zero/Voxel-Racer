@@ -86,3 +86,35 @@ MonoBehaviour:
     radius: 2.4
     spacing: 0.15
     randomRotation: 1
+  - prefab: {fileID: 474499222708791399, guid: 23cabf731d0f63b4e86fcd6bf046bcef, type: 3}
+    weight: 1
+    scaleRange: {x: 0.8, y: 1.3}
+    roadClearance: 2
+    maximumRoadDistance: 32
+    radius: 1.4121093
+    spacing: 0.2
+    randomRotation: 1
+  - prefab: {fileID: 5012017157379590069, guid: a8e3f665489123048bfcc70979aa0bc1, type: 3}
+    weight: 1
+    scaleRange: {x: 0.8, y: 1.3}
+    roadClearance: 2
+    maximumRoadDistance: 32
+    radius: 2.0840483
+    spacing: 0.2
+    randomRotation: 1
+  - prefab: {fileID: 7319125638665473325, guid: ec0bb68868846a542ac26dca0316eafb, type: 3}
+    weight: 1
+    scaleRange: {x: 0.8, y: 1.3}
+    roadClearance: 2
+    maximumRoadDistance: 32
+    radius: 1.7595645
+    spacing: 0.2
+    randomRotation: 1
+  - prefab: {fileID: 2510639356014874214, guid: e3b674c42329edd45929b56d17ef8e08, type: 3}
+    weight: 1
+    scaleRange: {x: 0.8, y: 1.3}
+    roadClearance: 2
+    maximumRoadDistance: 32
+    radius: 1.6294484
+    spacing: 0.2
+    randomRotation: 1

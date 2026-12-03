@@ -39,6 +39,104 @@ namespace VoxelRacer.Editor
         }
         private static void Scan(VoxelPsychoBugValidation.Fixture f)=>Call(f.Enemy,"AdvancePsychoBug",.0001f);
 
+        [MenuItem("Tools/Voxel Racer/Jungle Raider/Validate Surface Hazard Pass Through")]
+        public static void RunSurfaceHazards()=>Isolated(report=>
+        {
+            Check(Resources.Load<VoxelEnemyVehicleTuning>("EnemyVehicles/JungleRaiderTuning").psychoBug.ignoreRoadSurfaceHazards,
+                "Raider surface hazard pass-through is not enabled.");
+            Check(!Resources.Load<VoxelPsychoBugTuning>("EnemyVehicles/PsychoBugBehaviour").ignoreRoadSurfaceHazards,
+                "Psycho Bug surface hazard behaviour changed.");
+            int cases=0;
+            foreach(bool oil in new[]{false,true})foreach(float dt in new[]{1f/30,1f/120,.25f})
+            {
+                using var f=Create(35);
+                f.Behaviour.weaveThroughTraffic=false;f.Behaviour.behindPlayerEscape=false;
+                f.Behaviour.minimumCruiseSpeedMultiplier=f.Behaviour.maximumCruiseSpeedMultiplier=1;
+                Set(f.Enemy,"psychoCruiseSpeedMultiplier",1f);
+                float lane=f.Road.roadWidth/f.Road.laneCount;
+                float distance=f.Enemy.TrackDistance+8;
+                foreach(float offset in new[]{-lane,0f,lane})
+                {
+                    var go=new GameObject("Temporary surface hazard QA");go.transform.SetParent(f.Root.transform,false);
+                    if(oil)
+                    {
+                        var hazard=go.AddComponent<VoxelOilSlickObstacle>();hazard.enabled=false;
+                        hazard.Configure(f.Player,f.Road,Resources.Load<VoxelStaticObstacleDefinition>("StaticObstacles/OilSlick"),distance,offset,lane);
+                    }
+                    else
+                    {
+                        var hazard=go.AddComponent<VoxelPotholeObstacle>();hazard.enabled=false;
+                        // AI reads the road envelope; skip the runtime-only visual builder in Edit Mode.
+                        Set(hazard,"trackDistance",distance);Set(hazard,"laneOffset",offset);
+                    }
+                }
+                Call(f.Enemy,"RefreshPsychoTraffic");
+                Check((bool)Call(f.Enemy,"PsychoRouteSafe",-lane,true) && (bool)Call(f.Enemy,"PsychoRouteSafe",lane,true),"Surface hazard blocked destination lane.");
+                Check((float)Call(f.Enemy,"LimitPsychoTrafficSpeed",35f)==35f,"Surface hazard caused braking.");
+                var from=new Vector2(0,distance-6);var to=new Vector2(0,distance+6);
+                Check((float)Call(f.Enemy,"GetPsychoTrafficStepFraction",from,to,dt)==1f,"Surface hazard blocked driving sweep.");
+                // The shared controller must retain its previous behaviour when the option is off.
+                f.Behaviour.ignoreRoadSurfaceHazards=false;
+                Check(!(bool)Call(f.Enemy,"PsychoRouteSafe",lane,true),"Disabled option ignored destination hazard.");
+                Check((float)Call(f.Enemy,"GetPsychoTrafficStepFraction",from,to,dt)<1f,"Disabled option ignored sweep hazard.");
+                f.Behaviour.ignoreRoadSurfaceHazards=true;
+                float health=f.Enemy.CurrentHealth;
+                for(float t=0;t<1;t+=dt)
+                {
+                    f.Step(dt,false);
+                    Check(Mathf.Abs(f.Enemy.DriveSpeed-35)<.01f && Mathf.Abs(f.Enemy.LaneOffset)<.01f,"Raider slowed or dodged the surface hazard.");
+                }
+                Check(f.Enemy.TrackDistance>distance+6 && f.Enemy.CurrentHealth==health,"Raider failed to cross surface hazard unharmed.");
+                cases++;
+            }
+            report.AppendLine($"PASS: {cases} pothole/oil cases at 30/120 FPS and 250ms steps: clear destination lanes, no braking, unrestricted sweeps, full-speed unharmed crossing; option-off and Psycho Bug behaviour preserved.");
+        },"SurfaceHazardValidation.txt");
+
+        [MenuItem("Tools/Voxel Racer/Jungle Raider/Validate Damage Evasion Around Barrels")]
+        public static void RunDamageEvasion()=>Isolated(report=>
+        {
+            int cases=0,failures=0;
+            foreach(float side in new[]{-1f,1f})foreach(float gap in new[]{20f,80f,220f})
+            foreach(bool lateSpawn in new[]{false,true})foreach(bool bothBlocked in new[]{false,true})
+            foreach(float dt in new[]{1f/30,1f/60,1f/120,.25f})
+            {
+                using var f=Create(35);float lane=f.Road.roadWidth/f.Road.laneCount;
+                f.Behaviour.weaveThroughTraffic=false;f.Behaviour.damageEvasion=true;
+                f.Behaviour.damageEvasionChance=1;f.Behaviour.damageEscapeHoldLaneChance=0;
+                if(!lateSpawn)AddBarrels();
+                Scan(f);UnityEngine.Random.InitState(side<0?0:1);
+                Call(f.Enemy,"OnPsychoProjectileDamage");
+                f.Step(Mathf.Max(.001f,f.Behaviour.damageReactionDelay-.01f),false);
+                if(lateSpawn)AddBarrels();
+                f.Step(Mathf.Max(.02f,dt),false);
+                float chosen=VoxelPsychoBugValidationGet.TargetLane(f.Enemy);
+                bool safe=bothBlocked?Mathf.Abs(chosen)<.01f:side*chosen<-.01f;
+                if(!safe)failures++;
+                report.AppendLine($"{(safe?"PASS":"FAIL")}: side={side}, barrel={gap}m, late={lateSpawn}, both={bothBlocked}, dt={dt:F4}, selected={chosen:F2}");
+                if(safe)
+                {
+                    float start=f.Enemy.TrackDistance;
+                    for(float t=0;t<2;t+=dt)f.Step(dt,false);
+                    Check(f.Enemy.TrackDistance>start+10,"Safe evasion unexpectedly stopped on a clear road");
+                }
+                cases++;
+                void AddBarrels() { Barrel(f,gap,side*lane);if(bothBlocked)Barrel(f,gap,-side*lane); }
+            }
+            report.AppendLine($"{cases} damage-triggered evasion cases; {failures} chose a blocked destination. Original chance, hold-lane preference, behaviour assets and saved state preserved.");
+            foreach(string cleared in new[]{"exploded","inactive","passed"})
+            {
+                using var f=Create(35);float lane=f.Road.roadWidth/f.Road.laneCount;
+                var barrel=Barrel(f,220,-lane);Scan(f);
+                if(cleared=="exploded")Set(barrel,"hasExploded",true);
+                if(cleared=="inactive")barrel.gameObject.SetActive(false);
+                if(cleared=="passed")Set(barrel,"trackDistance",f.Enemy.TrackDistance-20);
+                Call(f.Enemy,"ChoosePsychoLane",-lane,true);
+                Check(Mathf.Abs(VoxelPsychoBugValidationGet.TargetLane(f.Enemy)+lane)<.01f,"Cleared barrels left a phantom lane blocker: "+cleared);
+            }
+            report.AppendLine("PASS: exploded, inactive and fully passed barrels release their lane.");
+            Check(failures==0,"Damage evasion selected barrel lanes in "+failures+" cases; see DamageEvasionValidation.txt");
+        },"DamageEvasionValidation.txt");
+
         [MenuItem("Tools/Voxel Racer/Jungle Raider/Validate Cruise Speed Range")]
         public static void RunCruiseRange()=>Isolated(report=>
         {
@@ -191,7 +289,8 @@ namespace VoxelRacer.Editor
                     Check(lateral || barrel.TrackDistance-f.Enemy.TrackDistance>=f.EnemyTuning.collisionHalfLength+2+f.Behaviour.trafficClearance-.02f,"Crossed forward barrel clearance");
                     if(lateral){cleared=true;break;}
                 }
-                Check(cleared,"Did not clear barrel lane");Check(minimum>speed*.55f,"Avoidance waited until nearly stopped: "+minimum+" / "+speed);
+                float cruiseFloor=Mathf.Min(speed,Mathf.Max(f.Behaviour.minimumDrivingSpeed,speed*f.Behaviour.minimumCruiseSpeedMultiplier));
+                Check(cleared,"Did not clear barrel lane");Check(minimum>cruiseFloor*.8f,"Avoidance fell far below authored cruising speed: "+minimum+" / "+cruiseFloor);
                 report.AppendLine($"PASS: {speed:F0}m/s, dt={dt:F4}: early merge; minimum {minimum:F2}m/s; no barrel overlap.");cases++;
             }
             foreach(float dt in new[]{1f/60,.25f})
@@ -210,7 +309,7 @@ namespace VoxelRacer.Editor
             report.AppendLine($"PASS: {cases} authored Raider traffic cases. Cruise/escape speeds, combat decision cadence and authored assets preserved.");
         },"TrafficValidation.txt");
 
-        private static void Isolated(Action<StringBuilder> action,string filename)
+        internal static void Isolated(Action<StringBuilder> action,string filename)
         {
             Check(!Application.isPlaying,"Run controlled traffic validation in Edit Mode.");
             var original=SceneManager.GetActiveScene();var scene=EditorSceneManager.NewScene(NewSceneSetup.EmptyScene,NewSceneMode.Additive);

@@ -7,7 +7,7 @@ namespace VoxelRacer
 {
     /// <summary>Bounded coastal terrain and prebuilt landmarks. All detail remains in the base scenery system.</summary>
     [DisallowMultipleComponent]
-    public sealed class VoxelRoadLandscape : MonoBehaviour
+    public sealed partial class VoxelRoadLandscape : MonoBehaviour
     {
         private static readonly ProfilerMarker marker = new("VoxelLandscape.Refresh");
         private readonly List<Vector3> vertices = new(4096);
@@ -53,6 +53,7 @@ namespace VoxelRacer
             Add(new Vector3(centre.x + 2400, -.82f, centre.z + 2400), Vector2.one);
             Quad(0); sea.UpdateMesh(vertices, uv, triangles);
             RefreshLandmarks(road, profile, focus, reach);
+            RefreshScenicLandmarks(road, profile, focus, reach);
             lastProfile = profile; lastFocus = focus; lastRevision = road.PathRevision;
         }
 
@@ -165,6 +166,7 @@ namespace VoxelRacer
 
         public void Clear()
         {
+            ClearScenicLandmarks();
             foreach (var pair in landmarks) Release(pair.Value);
             landmarks.Clear();
             featureBudgets.Clear();

@@ -20,6 +20,7 @@ namespace VoxelRacer.Editor
         private static Dictionary<string, Mesh> meshes;
         private static int paintedIndex;
         private static Transform body;
+        private static readonly Transform[] shotgunWindows = new Transform[2];
         private static Material camo, trim, rubber, steel, glass, red, amber, lamp;
 
         [MenuItem("Tools/Voxel Racer/Jungle Raider/Build or Update Enemy")]
@@ -27,6 +28,7 @@ namespace VoxelRacer.Editor
         {
             if (EditorApplication.isPlaying) throw new InvalidOperationException("Build outside Play Mode.");
             Directory.CreateDirectory(Art);
+            BuildShotgunBlastMesh();
             cube = Resources.GetBuiltinResource<Mesh>("Cube.fbx");
             library = AssetDatabase.LoadAssetAtPath<Mesh>(Art + "/Geometry.asset");
             if (library == null) { library = new Mesh { name = "Jungle Raider Geometry" }; AssetDatabase.CreateAsset(library, Art + "/Geometry.asset"); }
@@ -48,7 +50,7 @@ namespace VoxelRacer.Editor
                 var structure = Group(root.transform, VoxelVehicleDriveline.StructureName);
                 structure.gameObject.AddComponent<VoxelIndestructiblePart>();
                 var rig = root.AddComponent<VoxelJungleRaiderSuspension>(); rig.body = body;
-                BuildShell(); BuildDetails(); BuildRunningGear(structure, rig);
+                BuildShell(); BuildDetails(); BuildRunningGear(structure, rig); BuildWindowShotguns(root);
                 PrefabUtility.SaveAsPrefabAsset(root, PrefabPath);
                 foreach(var unused in meshes.Values.Where(m=>m.name.StartsWith("Paint panel ") &&
                     int.TryParse(m.name.Substring("Paint panel ".Length),out int index) && index>=paintedIndex).ToArray())
@@ -80,6 +82,12 @@ namespace VoxelRacer.Editor
                 behaviour.damageEvasionChance = .75f; behaviour.damageReactionDelay = .3f; behaviour.damageEvasionCooldown = 3.5f;
                 behaviour.damageEscapeDuration = 1.25f; behaviour.damageEscapeSpeedMultiplier = 1.14f;
                 behaviour.damageEscapeHoldLaneChance = .8f;
+                behaviour.sideAttack = VoxelEnemySideAttack.WindowShotgun;
+                behaviour.initialRamDelay = 5; behaviour.minimumAttackCooldown = 5; behaviour.maximumAttackCooldown = 8;
+                behaviour.alignmentHoldDuration = .1f; behaviour.positioningTimeout = 4;
+                behaviour.warningDuration = .55f; behaviour.recoveryDuration = .65f; behaviour.staggerDuration = 1;
+                behaviour.behindPlayerEscape = true; behaviour.behindPlayerEscapeDistance = 1;
+                behaviour.ignoreRoadSurfaceHazards = true;
                 AssetDatabase.CreateAsset(behaviour, BehaviourPath);
             }
             var tuning = AssetDatabase.LoadAssetAtPath<VoxelEnemyVehicleTuning>(TuningPath);
@@ -104,6 +112,8 @@ namespace VoxelRacer.Editor
                 EditorUtility.SetDirty(traffic);
             }
             AssetDatabase.SaveAssets();
+            VoxelJungleRaiderDigitalCamouflage.Apply(false);
+            VoxelJungleRaiderPanelOverlapValidation.Run();
             BuildPreviewCard();
             Debug.Log("Jungle Raider built; registered only in Tropical Paradise 1. Existing behaviour, materials, weights and tuning edits preserved.");
         }
@@ -160,6 +170,8 @@ namespace VoxelRacer.Editor
                     if(upper>lower+.001f)
                         Paint("Quarter panel voxel",new Vector3(side*.98f,(lower+upper)*.5f,(za+zb)*.5f),new Vector3(.12f,upper-lower,dz));
                 }
+                var frontWindow=Group(body,side<0?"Left opening front window":"Right opening front window");
+                shotgunWindows[side<0?0:1]=frontWindow;
                 // Each opening and frame uses exactly the same edges in all six window rows.
                 for(int row=0;row<6;row++)
                 {
@@ -170,7 +182,7 @@ namespace VoxelRacer.Editor
                     Paint("Stepped A pillar voxel",new Vector3(side*.98f,y,front),new Vector3(.12f,.10f,.16f));
                     SideGlass("Rear quarter glass voxel",side,y,-2.18f,-1.36f);
                     SideGlass("Rear door glass voxel",side,y,-1.24f,-.34f);
-                    SideGlass("Front door glass voxel",side,y,-.22f,front-.07f);
+                    SideGlass("Front door glass voxel",side,y,-.22f,front-.07f,frontWindow);
                 }
                 foreach(float z in new[]{-.28f,-1.30f})
                 {
@@ -197,10 +209,106 @@ namespace VoxelRacer.Editor
             Plane("Windscreen header voxel",new Vector3(0,2.45f,.51f),new Vector3(2.08f,.06f,.10f));
         }
 
-        private static void SideGlass(string name,int side,float y,float start,float end)
+        private static void SideGlass(string name,int side,float y,float start,float end,Transform pane=null)
         {
             int count=Mathf.CeilToInt((end-start)/.23f);float length=(end-start)/count;
-            for(int i=0;i<count;i++)Part(body,name,new Vector3(side*.98f,y,start+(i+.5f)*length),new Vector3(.08f,.10f,length),glass);
+            for(int i=0;i<count;i++)
+            {
+                var position=new Vector3(side*.98f,y,start+(i+.5f)*length);var size=new Vector3(.08f,.10f,length);
+                VoxelJungleRaiderPanelFit.FitVoxel(name,ref position,ref size);
+                var part=Part(body,name,position,size,glass);
+                if(pane!=null)part.SetParent(pane,true);
+            }
+        }
+
+        private static void BuildWindowShotguns(GameObject root)
+        {
+            var rig=root.AddComponent<VoxelWindowShotgun>();
+            for(int i=0;i<2;i++)
+            {
+                int side=i==0?-1:1;
+                rig.windows[i]=shotgunWindows[i];
+                var mount=Group(body,side<0?"Left window shotgun mount":"Right window shotgun mount",
+                    new Vector3(side*.45f,2.13f,.12f)-body.localPosition);
+                mount.localRotation=Quaternion.Euler(0,side*90,0);
+                var bracket=Part(mount,"Shotgun sill bracket",new Vector3(0,-.21f,.40f),new Vector3(.18f,.40f,.12f),steel,false);
+                bracket.gameObject.AddComponent<VoxelIndestructiblePart>();
+                var foot=Part(mount,"Shotgun sill foot",new Vector3(0,-.37f,.47f),new Vector3(.18f,.08f,.20f),steel,false);
+                foot.gameObject.AddComponent<VoxelIndestructiblePart>();
+                var rail=Part(mount,"Shotgun window rail",new Vector3(0,-.05f,.22f),new Vector3(.18f,.09f,.50f),steel,false);
+                rail.gameObject.AddComponent<VoxelIndestructiblePart>();
+                var slide=Group(mount,"Extending shotgun carriage");rig.slides[i]=slide;
+                var aim=Group(slide,"Shotgun aim pivot");rig.aims[i]=aim;
+                rig.receivers[i]=Part(aim,"Shotgun receiver",Vector3.zero,new Vector3(.14f,.14f,.22f),trim,false);
+                Part(aim,"Shotgun stock",new Vector3(0,-.015f,-.22f),new Vector3(.105f,.12f,.22f),rubber,false);
+                Part(aim,"Shotgun pistol grip",new Vector3(0,-.11f,-.06f),new Vector3(.085f,.16f,.08f),trim,false);
+                Part(aim,"Shotgun bolt",new Vector3(.075f,.015f,.015f),new Vector3(.025f,.04f,.09f),steel,false);
+                Part(aim,"Shotgun pump",new Vector3(0,-.07f,.20f),new Vector3(.12f,.085f,.17f),trim,false);
+                Part(aim,"Shotgun magazine tube",new Vector3(0,-.065f,.30f),new Vector3(.055f,.055f,.20f),steel,false);
+                Transform barrelTop=null;
+                foreach(int edge in new[]{-1,1})
+                {
+                    var strip=Part(aim,"Open shotgun barrel wall",new Vector3(0,edge*.034f,.26f),new Vector3(.085f,.017f,.30f),steel,false);
+                    if(edge>0)barrelTop=strip;
+                    Part(aim,"Open shotgun barrel side",new Vector3(edge*.034f,0,.26f),new Vector3(.017f,.051f,.30f),steel,false);
+                }
+                Part(aim,"Shotgun front bead",new Vector3(0,.057f,.37f),new Vector3(.024f,.025f,.025f),amber,false);
+                var muzzle=Group(aim,"Window shotgun muzzle",new Vector3(0,0,.415f));
+                muzzle.SetParent(barrelTop,true);rig.muzzles[i]=muzzle;
+                var flash=Part(muzzle,"Shotgun muzzle flash",new Vector3(0,0,.06f),new Vector3(.16f,.16f,.16f),amber,false);
+                flash.gameObject.AddComponent<VoxelIndestructiblePart>();flash.gameObject.SetActive(false);rig.flashes[i]=flash;
+            }
+        }
+
+        [MenuItem("Tools/Voxel Racer/Jungle Raider/Build Angular Shotgun Blast Mesh")]
+        public static void BuildShotgunBlastMesh()
+        {
+            if(EditorApplication.isPlayingOrWillChangePlaymode)throw new InvalidOperationException("Build effect assets outside Play Mode.");
+            const string path="Assets/Resources/Effects/ShotgunAngularBurstMesh.asset";
+            // A star-shaped diamond/triangle profile around z=.70. The long
+            // forward tip and shorter side tongues keep the muzzle blast angular.
+            var profile=new[]{new Vector2(0,2.7f),new Vector2(.15f,1.5f),new Vector2(.43f,1.95f),
+                new Vector2(.30f,1.22f),new Vector2(.72f,1.55f),new Vector2(.45f,1.03f),new Vector2(.9f,.9f),
+                new Vector2(.5f,.71f),new Vector2(.78f,.48f),new Vector2(.31f,.30f),new Vector2(0,0),
+                new Vector2(-.31f,.30f),new Vector2(-.78f,.48f),new Vector2(-.5f,.71f),new Vector2(-.9f,.9f),
+                new Vector2(-.45f,1.03f),new Vector2(-.72f,1.55f),new Vector2(-.30f,1.22f),new Vector2(-.43f,1.95f),new Vector2(-.15f,1.5f)};
+            // Mesh-particle colour streams use packed vertex colours.
+            var vertices=new List<Vector3>();var colours=new List<Color32>();var uv=new List<Vector2>();var triangles=new List<int>();
+            // Crossed profiles read as a pointed horizontal blast from either
+            // chase side. Nested rings supply orange edges, yellow and a pale core.
+            foreach(float angle in new[]{0f,90f})
+            {
+                Vector3 across=Quaternion.Euler(0,0,angle)*Vector3.right;
+                int start=vertices.Count;
+                for(int ring=0;ring<3;ring++)
+                {
+                    float width=ring==0?1:ring==1?.65f:.25f,length=ring==0?1:ring==1?.83f:.52f;
+                    Color colour=ring==0?new Color(1,.55f,.015f,.9f):ring==1?new Color(1,.94f,.08f,1):new Color(1,1,.8f,1);
+                    foreach(var point in profile)
+                    {
+                        vertices.Add(across*(point.x*width)+Vector3.forward*(point.y*length));colours.Add(colour);
+                        // The shared puff shader clips using UV; this mesh's
+                        // actual edges provide its silhouette instead.
+                        uv.Add(new Vector2(.5f,.5f));
+                    }
+                }
+                int count=profile.Length,core=vertices.Count;
+                vertices.Add(Vector3.forward*.4f);colours.Add(Color.white);uv.Add(new Vector2(.5f,.5f));
+                for(int i=0;i<count;i++)
+                {
+                    int next=(i+1)%count;
+                    for(int ring=0;ring<2;ring++)
+                    {
+                        int a=start+ring*count+i,b=start+ring*count+next,c=a+count,d=b+count;
+                        triangles.Add(a);triangles.Add(b);triangles.Add(c);triangles.Add(b);triangles.Add(d);triangles.Add(c);
+                    }
+                    triangles.Add(core);triangles.Add(start+2*count+i);triangles.Add(start+2*count+next);
+                }
+            }
+            var mesh=AssetDatabase.LoadAssetAtPath<Mesh>(path);
+            if(mesh==null){mesh=new Mesh();AssetDatabase.CreateAsset(mesh,path);}else mesh.Clear(false);
+            mesh.name="ShotgunAngularBurstMesh";mesh.SetVertices(vertices);mesh.SetColors(colours);mesh.SetUVs(0,uv);mesh.SetTriangles(triangles,0);
+            mesh.RecalculateNormals();mesh.RecalculateBounds();EditorUtility.SetDirty(mesh);AssetDatabase.SaveAssetIfDirty(mesh);
         }
 
         private static void BuildDetails()
@@ -310,13 +418,10 @@ namespace VoxelRacer.Editor
             => MeshPart(parent,name,bodySpace?p-body.localPosition:p,size,cube,mat);
         private static Transform Paint(string name,Vector3 p,Vector3 size)
         {
-            var generated=Object.Instantiate(cube);var vertices=generated.vertices;var normals=generated.normals;var uv=new Vector2[vertices.Length];
-            for(int i=0;i<uv.Length;i++)
-            {
-                Vector3 at=p+Vector3.Scale(vertices[i],size),n=normals[i];
-                uv[i]=Mathf.Abs(n.y)>.5f?new Vector2(at.x,at.z)*.38f:
-                    Mathf.Abs(n.x)>.5f?new Vector2(at.z,at.y)*.38f:new Vector2(at.x,at.y)*.38f;
-            }
+            VoxelJungleRaiderPanelFit.FitVoxel(name,ref p,ref size);
+            var generated=Object.Instantiate(cube);var uv=new Vector2[generated.vertexCount];
+            Vector2 sample=VoxelJungleRaiderDigitalCamouflage.VoxelUV(name,p,camo);
+            for(int i=0;i<uv.Length;i++)uv[i]=sample;
             generated.uv=uv;Mesh mesh=SaveMesh("Paint panel "+paintedIndex++,generated);
             return MeshPart(body,name,p-body.localPosition,size,mesh,camo);
         }
@@ -343,7 +448,11 @@ namespace VoxelRacer.Editor
             mat.SetFloat("_Metallic",metallic);mat.SetFloat("_Smoothness",smoothness);AssetDatabase.CreateAsset(mat,path);return mat;
         }
         [MenuItem("Tools/Voxel Racer/Jungle Raider/Update Camouflage Pattern")]
-        public static void UpdateCamouflage() { CamoTexture(true); AssetDatabase.SaveAssets(); }
+        public static void UpdateCamouflage()
+        {
+            var texture=CamoTexture(true);AssetDatabase.SaveAssetIfDirty(texture);
+            VoxelJungleRaiderDigitalCamouflage.Apply();
+        }
 
         private static Texture2D CamoTexture(bool regenerate=false)
         {

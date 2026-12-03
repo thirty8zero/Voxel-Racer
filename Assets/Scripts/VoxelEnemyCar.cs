@@ -164,14 +164,24 @@ namespace VoxelRacer
             nextMineTime = Time.time + (enemy.mineLayer != null ? Mathf.Max(.1f, enemy.mineLayer.dropInterval) : 0f);
             CacheProjectileVoxels();
             ConfigurePsychoBug();
+            if (enemy.roofMissileAttack != null)
+                GetComponentInChildren<VoxelTukTukRoofLauncher>(true)?.Configure(this, player, road, enemy.roofMissileAttack);
         }
 
+        private GameObject arrivalVisual;
+        internal void AdoptArrivalVisual(GameObject visual)=>arrivalVisual=visual;
         private void CreateModel(VoxelEnemyVehicleTuning enemy)
         {
             Transform visualRoot;
             if (enemy.modelPrefab != null)
             {
-                var visual=Instantiate(enemy.modelPrefab, transform, false);
+                var visual=arrivalVisual!=null?arrivalVisual:Instantiate(enemy.modelPrefab, transform, false);
+                if(arrivalVisual!=null)
+                {
+                    visual.transform.SetParent(transform,false);visual.transform.localPosition=Vector3.zero;
+                    visual.transform.localRotation=Quaternion.identity;visual.transform.localScale=enemy.modelPrefab.transform.localScale;
+                    arrivalVisual=null;
+                }
                 visualRoot = visual.transform;
                 VoxelVehicleDriveline.Ensure(visual);
                 if(IsBoss)
@@ -778,7 +788,7 @@ namespace VoxelRacer
             {
                 float minimum = Mathf.Min(LaneOffset, targetLaneOffset);
                 float maximum = Mathf.Max(LaneOffset, targetLaneOffset);
-                if (PsychoAttacking)
+                if (PsychoAttacking && !UsesWindowShotgun)
                 {
                     minimum = Mathf.Min(minimum, psychoAttackLane);
                     maximum = Mathf.Max(maximum, psychoAttackLane);

@@ -1,0 +1,91 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: dcc4cdaf0291f6e43a4c07fb3d57d9ec, type: 3}
+  m_Name: TropicalTukTukTuning
+  m_EditorClassIdentifier: Assembly-CSharp::VoxelRacer.VoxelEnemyVehicleTuning
+  displayName: Tropical Tuk Tuk
+  modelPrefab: {fileID: 2937783515214063254, guid: 63af1866415626f479a8285b7482f660, type: 3}
+  mineLayer: {fileID: 0}
+  psychoBug: {fileID: 0}
+  parachuteArrival: {fileID: 11400000, guid: 43a665c58678c484a8ec65e01fb9232b, type: 2}
+  roofMissileAttack: {fileID: 11400000, guid: eb4db166c5b31ec468684f95ff2f6f33, type: 2}
+  destructionScore: 60
+  voxelHealth: 1
+  vehicleHealth: 200
+  minimumDrivingSpeed: 12
+  minimumSpawnSpeedMultiplier: 0.4
+  maximumSpawnSpeedMultiplier: 0.6
+  approachSpeedDistance: 80
+  minimumApproachSpeedMultiplier: 0.5
+  maximumApproachSpeedMultiplier: 0.65
+  engageSpeedDistance: 20
+  minimumEngageSpeedMultiplier: 0.55
+  maximumEngageSpeedMultiplier: 0.7
+  laneChangeDamagePercent: 0.2
+  laneChangeChance: 0.5
+  laneChangeSpeed: 3.5
+  laneChangeSpeedBoostChance: 0.5
+  laneChangeSpeedBoostMultiplier: 0.2
+  laneChangeSpeedBoostDuration: 1
+  collisionHalfWidth: 1.15
+  collisionHalfLength: 2
+  useVanImpactSettings: 0
+  playerDamageVoxelsMin: 5
+  playerDamageVoxelsMax: 8
+  playerRamDamage: 30
+  playerRamSpeedMatchDuration: 2
+  rearRamEscapeSpeedMultiplier: 1.1
+  rearRamEscapeAcceleration: 60
+  rearRamEscapeDuration: 3
+  rearRamEnemyForwardPushDistance: 1.25
+  rearRamEnemyForwardPushDuration: 0.18
+  rearRamEnemyForwardPushEasing: 5
+  playerRearRamRecoilDistance: 0.8
+  playerRearRamRecoilDuration: 0.25
+  playerRearRamRecoilEasing: 5
+  sideRamEnemyLaneShiftDistance: 0.9
+  sideRamEnemyLaneShiftDuration: 0.3
+  sideRamEnemyLaneShiftEasing: 5
+  playerSideRamBounceDistance: 1.2
+  playerSideRamBounceDuration: 0.32
+  playerSideRamBounceEasing: 5
+  rearSurfaceHitRandomness: 3
+  weaponDebrisScale: 0.8
+  weaponDebrisForwardForceMin: 20
+  weaponDebrisForwardForceMax: 30
+  weaponDebrisUpwardForce: 20
+  weaponDebrisSpreadForce: 10
+  weaponDebrisLifetime: 4
+  ramDebrisScale: 0.8
+  ramDebrisForwardForceMin: 20
+  ramDebrisForwardForceMax: 30
+  ramDebrisUpwardForce: 30
+  ramDebrisSpreadForce: 15
+  ramDebrisLifetime: 4
+  healthBarWidth: 2
+  healthBarHeight: 0.22
+  healthBarHeightOffset: 2.9
+  healthBarFullColour: {r: 0.92, g: 0.05, b: 0.04, a: 1}
+  healthBarEmptyColour: {r: 0.36, g: 0.01, b: 0.01, a: 1}
+  criticalHealthPercent: 0.2
+  criticalPulseSpeed: 10
+  criticalPulseScale: 0.16
+  explosionEffectScale: 2
+  explosionVoxelCount: 64
+  maximumExplosionVoxelRemovalPercent: 0.65
+  explosionForwardForceMin: 20
+  explosionForwardForceMax: 30
+  explosionUpwardForce: 20
+  explosionSpreadForce: 10
+  explosionDebrisScale: 0.8
+  explosionDebrisLifetime: 4
+  destroyedLifetime: 4
